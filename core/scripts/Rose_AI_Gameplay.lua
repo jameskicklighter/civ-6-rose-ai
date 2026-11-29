@@ -2,10 +2,11 @@
 -- Rose AI: gameplay entry script. Registers the strategy condition callbacks,
 -- includes the modules (ImportFiles, shared through the one global RoseMod)
 -- and runs them from two hooks: PlayerTurnStarted (war and austerity latches,
--- civic research check, policy repair, civic grant, pantheon marker, verbose
+-- victory pick, civic research check, policy repair, civic grant, pantheon marker, verbose
 -- pantheon watch) and PlayerTurnStartComplete (nuclear strike, war director,
 -- verbose reports, naval superiority); the Trader diagnostic runs at both.
--- RoseBridgeRelay stores the host's bridge readings. AGENTS.md
+-- RoseBridgeRelay stores the host's bridge readings, RoseVictoryRelay the
+-- victory pick's UI-only inputs. AGENTS.md
 -- "Rose_AI_Gameplay.lua".
 -- ============================================================================
 
@@ -25,6 +26,8 @@ end
 RegisterForbidCallback("RoseForbidStrategyAtWar");
 RegisterForbidCallback("RoseForbidStrategyMilitaryRecovery");
 RegisterForbidCallback("RoseForbidStrategyWarAdvantage");
+RegisterForbidCallback("RoseForbidStrategyWarAdvantageNoPeace");
+RegisterForbidCallback("RoseForbidStrategyMilitaryRecoveryPeace");
 RegisterForbidCallback("RoseForbidStrategyAusterity");
 RegisterForbidCallback("RoseForbidStrategyAusterityAtWar");
 RegisterForbidCallback("RoseForbidStrategyAncientEra");
@@ -32,7 +35,6 @@ RegisterForbidCallback("RoseForbidStrategyClassicalEra");
 RegisterForbidCallback("RoseForbidStrategyMedievalEra");
 RegisterForbidCallback("RoseForbidStrategyRenaissanceEra");
 RegisterForbidCallback("RoseForbidStrategyMedievalToIndustrial");
-RegisterForbidCallback("RoseForbidStrategyRenaissanceOnward");
 RegisterForbidCallback("RoseForbidStrategyReligiousEarly");
 RegisterForbidCallback("RoseForbidStrategyReligiousHolySite");
 RegisterForbidCallback("RoseForbidStrategySaladinHolySite");
@@ -48,14 +50,24 @@ RegisterForbidCallback("RoseForbidStrategyFaithNeutralMedieval");
 RegisterForbidCallback("RoseForbidStrategyLowReligionNeutral");
 RegisterForbidCallback("RoseForbidStrategyReligiousFaithAncient");
 RegisterForbidCallback("RoseForbidStrategyNonReligiousProphet");
+RegisterForbidCallback("RoseForbidStrategyRapidExpansion");
+RegisterForbidCallback("RoseForbidStrategyScienceVictory");
+RegisterForbidCallback("RoseForbidStrategyCultureVictory");
+RegisterForbidCallback("RoseForbidStrategyReligiousVictory");
+RegisterForbidCallback("RoseForbidStrategyMilitaryVictory");
+RegisterForbidCallback("RoseForbidStrategyDiplomaticVictory");
+RegisterForbidCallback("RoseForbidStrategyScienceFocus");
+RegisterForbidCallback("RoseForbidStrategyCultureFocus");
 
 -- The one table the modules share; everything else stays local to its file.
--- Rose_AI_Strategies fills tForbidStrategy once its checks have loaded.
+-- Rose_AI_Strategies and Rose_AI_Victory fill tForbidStrategy once their
+-- checks have loaded.
 RoseMod = { ForbidStrategy = tForbidStrategy };
 include("Rose_AI_Core");
 include("Rose_AI_Civics");
 include("Rose_AI_Choices");
 include("Rose_AI_Strategies");
+include("Rose_AI_Victory");
 include("Rose_AI_Naval");
 include("Rose_AI_Nuclear");
 include("Rose_AI_Director");
@@ -64,8 +76,10 @@ include("Rose_AI_Diagnostics");
 local ROSE_VERBOSE_LOGS = RoseMod.VerboseLogs; -- set in Rose_AI_Core
 local Guard = RoseMod.Guard;
 local StoreBridgeRelay = RoseMod.StoreBridgeRelay;
+local StoreVictoryRelay = RoseMod.StoreVictoryRelay;
 local UpdateWarStrategyLatches = RoseMod.UpdateWarStrategyLatches;
 local UpdateAusterityLatch = RoseMod.UpdateAusterityLatch;
+local UpdateVictoryPick = RoseMod.UpdateVictoryPick;
 local GrantCivicOrRepairPolicies = RoseMod.GrantCivicOrRepairPolicies;
 local UpdatePantheonMarker = RoseMod.UpdatePantheonMarker;
 local RunTraderDiagnostic = RoseMod.RunTraderDiagnostic;
@@ -77,11 +91,13 @@ local UpdatePantheonWatch = RoseMod.UpdatePantheonWatch;
 local TryStartNavalSuperiority = RoseMod.TryStartNavalSuperiority;
 local UpdateNavalFollowUp = RoseMod.UpdateNavalSuperiorityFollowUp;
 
--- Update latches, then grant at most one ready civic or repair dead policy
--- cards, then place or remove the pantheon marker.
+-- Update latches and the victory pick (after the War Advantage latch it
+-- reads), then grant at most one ready civic or repair dead policy cards, then
+-- place or remove the pantheon marker.
 function OnPlayerTurnStarted(iPlayerID)
 	Guard("War strategy latch update", UpdateWarStrategyLatches, iPlayerID);
 	Guard("Austerity latch update", UpdateAusterityLatch, iPlayerID);
+	Guard("Victory pick", UpdateVictoryPick, iPlayerID);
 	Guard("Civic grant or policy repair", GrantCivicOrRepairPolicies, iPlayerID);
 	Guard("Pantheon marker", UpdatePantheonMarker, iPlayerID);
 	RunTraderDiagnostic(iPlayerID, "PlayerTurnStarted");
@@ -110,8 +126,14 @@ function OnBridgeRelay(iSender, kParams)
 	Guard("Bridge relay", StoreBridgeRelay, iSender, kParams);
 end
 
+-- The host's victory pick inputs, sent apart from the bridge relay.
+function OnVictoryRelay(iSender, kParams)
+	Guard("Victory relay", StoreVictoryRelay, iSender, kParams);
+end
+
 GameEvents.PlayerTurnStarted.Add(OnPlayerTurnStarted);
 GameEvents.PlayerTurnStartComplete.Add(OnPlayerTurnStartComplete);
 GameEvents.RoseBridgeRelay.Add(OnBridgeRelay);
+GameEvents.RoseVictoryRelay.Add(OnVictoryRelay);
 
 print("Rose AI: Gameplay support script loaded");

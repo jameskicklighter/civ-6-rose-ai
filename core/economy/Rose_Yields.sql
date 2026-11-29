@@ -19,7 +19,8 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseAncientYields', 'YIELD_CULTURE',    1, 10),
 ('RoseAncientYields', 'YIELD_SCIENCE',    1, -10);
 
--- Ancient pseudoyields: population; AGENTS.md "Population priority boosted"
+-- Ancient pseudoyields: population, Settlers; AGENTS.md "Population priority boosted",
+-- "Settlers in the first three eras"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseAncientPseudoYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
@@ -27,7 +28,8 @@ INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 ('STRATEGY_ROSE_ANCIENT_ERA',      'RoseAncientPseudoYields');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
-('RoseAncientPseudoYields', 'PSEUDOYIELD_CITY_POPULATION',     1, 10);
+('RoseAncientPseudoYields', 'PSEUDOYIELD_CITY_POPULATION',     1, 10),
+('RoseAncientPseudoYields', 'PSEUDOYIELD_UNIT_SETTLER',        1, 25);
 
 -- Classical yields: growth first; AGENTS.md "Growth-focused yield adjustments"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
@@ -42,7 +44,8 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseClassicalYields', 'YIELD_CULTURE',    1, 10),
 ('RoseClassicalYields', 'YIELD_SCIENCE',    1, -10);
 
--- Classical pseudoyields: Great Merchants and population; AGENTS.md "Great Merchant points boosted", "Population priority boosted"
+-- Classical pseudoyields: Great Merchants, population, Settlers; AGENTS.md "Great Merchant points boosted",
+-- "Population priority boosted", "Settlers in the first three eras"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseClassicalPseudoYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
@@ -51,7 +54,8 @@ INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 ('STRATEGY_ROSE_CLASSICAL_ERA',    'RoseClassicalPseudoYields');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseClassicalPseudoYields', 'PSEUDOYIELD_GPP_MERCHANT',      1, 50),
-('RoseClassicalPseudoYields', 'PSEUDOYIELD_CITY_POPULATION',   1, 10);
+('RoseClassicalPseudoYields', 'PSEUDOYIELD_CITY_POPULATION',   1, 10),
+('RoseClassicalPseudoYields', 'PSEUDOYIELD_UNIT_SETTLER',      1, 25);
 
 -- Medieval yields: Food and Production; AGENTS.md "Growth-focused yield adjustments"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
@@ -64,8 +68,9 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseMedievalYields', 'YIELD_FOOD',       1, 25),
 ('RoseMedievalYields', 'YIELD_PRODUCTION', 1, 25);
 
--- Medieval pseudoyields: population, Great Merchants and Engineers; AGENTS.md
--- "Population priority boosted", "Great Merchant points boosted", "Great Engineer points boosted"
+-- Medieval pseudoyields: population, Great Merchants and Engineers, Settlers;
+-- AGENTS.md "Population priority boosted", "Great Merchant points boosted",
+-- "Great Engineer points boosted", "Settlers in the first three eras"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseMedievalPseudoYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
@@ -75,30 +80,32 @@ INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseMedievalPseudoYields', 'PSEUDOYIELD_CITY_POPULATION',    1, 50),
 ('RoseMedievalPseudoYields', 'PSEUDOYIELD_GPP_MERCHANT',       1, 50),
-('RoseMedievalPseudoYields', 'PSEUDOYIELD_GPP_ENGINEER',       1, 100);
+('RoseMedievalPseudoYields', 'PSEUDOYIELD_GPP_ENGINEER',       1, 100),
+('RoseMedievalPseudoYields', 'PSEUDOYIELD_UNIT_SETTLER',       1, 25);
 
--- Medieval to Industrial: districts and improvements (Builder demand, with
--- Serfdom's extra charges) while cities fill out; AGENTS.md "District pseudoyield increased", "Builders favored"
+-- Medieval onward: districts and improvements to the end of the game (Builder
+-- demand, with Serfdom's extra charges), so cities fill their district slots;
+-- AGENTS.md "District pseudoyield increased", "Builders favored"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseMedievalToIndustrialPseudoYields');
+('RoseMedievalOnwardPseudoYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
-('RoseMedievalToIndustrialPseudoYields', 'PseudoYields');
+('RoseMedievalOnwardPseudoYields', 'PseudoYields');
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
-('STRATEGY_ROSE_MEDIEVAL_TO_INDUSTRIAL', 'RoseMedievalToIndustrialPseudoYields');
+('STRATEGY_ROSE_MEDIEVAL_ONWARD', 'RoseMedievalOnwardPseudoYields');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
-('RoseMedievalToIndustrialPseudoYields', 'PSEUDOYIELD_DISTRICT',    1, 50),
-('RoseMedievalToIndustrialPseudoYields', 'PSEUDOYIELD_IMPROVEMENT', 1, 100);
+('RoseMedievalOnwardPseudoYields', 'PSEUDOYIELD_DISTRICT',    1, 100),
+('RoseMedievalOnwardPseudoYields', 'PSEUDOYIELD_IMPROVEMENT', 1, 100);
 
--- Medieval to Industrial: Science weight (the city-build evaluator probably
--- reads Yields lists); AGENTS.md "Science from the Medieval to the Industrial era"
+-- Medieval onward: Science weight to the end of the game (the city-build
+-- evaluator probably reads Yields lists); AGENTS.md "Science from the Medieval era"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseMedievalToIndustrialYields');
+('RoseMedievalOnwardYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
-('RoseMedievalToIndustrialYields', 'Yields');
+('RoseMedievalOnwardYields', 'Yields');
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
-('STRATEGY_ROSE_MEDIEVAL_TO_INDUSTRIAL', 'RoseMedievalToIndustrialYields');
+('STRATEGY_ROSE_MEDIEVAL_ONWARD', 'RoseMedievalOnwardYields');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
-('RoseMedievalToIndustrialYields', 'YIELD_SCIENCE', 1, 30);
+('RoseMedievalOnwardYields', 'YIELD_SCIENCE', 1, 30);
 
 -- Renaissance yields: Food and Production; AGENTS.md "Growth-focused yield adjustments"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES

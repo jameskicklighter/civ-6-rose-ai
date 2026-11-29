@@ -91,17 +91,22 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseLowReligionNeutralPseudoYields', 'PSEUDOYIELD_GPP_PROPHET', 1, 75),
 ('RoseLowReligionNeutralYields',       'YIELD_FAITH',             1, 50);
 
--- Non-religious leaders but Mvemba (low-religion leaders included): a small
--- Great Prophet weight in the Classical and Medieval eras, so they fill the
--- religion slots the religious leaders leave; AGENTS.md "Faith neutral in the early eras"
+-- Non-religious leaders but Mvemba (low-religion leaders included), in the
+-- Classical and Medieval eras while they have founded no religion and a slot
+-- is open: Faith and Great Prophet weight, so they fill the religion slots the
+-- religious leaders leave; AGENTS.md "Religion push for non-religious AIs"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseNonReligiousProphetPseudoYields');
+('RoseNonReligiousProphetPseudoYields'),
+('RoseNonReligiousProphetYields');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
-('RoseNonReligiousProphetPseudoYields', 'PseudoYields');
+('RoseNonReligiousProphetPseudoYields', 'PseudoYields'),
+('RoseNonReligiousProphetYields',       'Yields');
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
-('STRATEGY_ROSE_NON_RELIGIOUS_PROPHET', 'RoseNonReligiousProphetPseudoYields');
+('STRATEGY_ROSE_NON_RELIGIOUS_PROPHET', 'RoseNonReligiousProphetPseudoYields'),
+('STRATEGY_ROSE_NON_RELIGIOUS_PROPHET', 'RoseNonReligiousProphetYields');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
-('RoseNonReligiousProphetPseudoYields', 'PSEUDOYIELD_GPP_PROPHET', 1, 10);
+('RoseNonReligiousProphetPseudoYields', 'PSEUDOYIELD_GPP_PROPHET', 1, 25),
+('RoseNonReligiousProphetYields',       'YIELD_FAITH',             1, 50);
 
 -- Religious leaders, always: Astrology favored, so the Holy Site is open early
 -- (a tech favor stays off strategies, and no longer matters once researched);

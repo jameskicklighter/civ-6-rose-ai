@@ -2,7 +2,7 @@
 -- Rose AI: shared core, included first by Rose_AI_Gameplay.lua.
 -- The log switch, player and unit helpers, the pcall guard, the report-on-
 -- change helper, the property codec (the stored form of every ROSE_* list or
--- record), the bridge relay store and the InGame bridge access, and the
+-- record), the bridge and victory relay stores and the InGame bridge access, and the
 -- operation read. No hooks and no game state beyond the relay records (only
 -- print-once flags); everything is exported through RoseMod.
 -- AGENTS.md "Rose_AI_Gameplay.lua".
@@ -33,6 +33,33 @@ local function GetAliveCityOwners()
 		table.insert(tPlayers, pOther);
 	end
 	return tPlayers;
+end
+
+-- The majors that were ever alive, dead ones included, from the engine's own
+-- list: a method call on an unused player slot's object crashes the game and
+-- pcall cannot catch it (AGENTS.md "A method call on an unused player slot
+-- crashes the game"). Without GetWasEverAliveMajors, the alive majors. The
+-- source and size are printed once. Its gameplay-Lua presence is unverified,
+-- so only callers that contain a failure use it.
+local bEverAlivePrinted = false;
+local function GetEverAliveMajors()
+	local bEver = type(PlayerManager.GetWasEverAliveMajors) == "function";
+	local tMajors = bEver and PlayerManager.GetWasEverAliveMajors() or PlayerManager.GetAliveMajors();
+	if not bEverAlivePrinted then
+		bEverAlivePrinted = true;
+		print("Rose AI: Ever-alive majors from "
+			.. (bEver and "GetWasEverAliveMajors" or "GetAliveMajors (GetWasEverAliveMajors missing)")
+			.. ": " .. tostring(type(tMajors) == "table" and #tMajors or tMajors) .. " players");
+	end
+	return tMajors;
+end
+
+-- The alive majors' ids, as a set: the relay stores accept only these, so a
+-- message cannot name an unused slot.
+local function GetAliveMajorIDs()
+	local tIDs = {};
+	for _, pOther in ipairs(PlayerManager.GetAliveMajors()) do tIDs[pOther:GetID()] = true; end
+	return tIDs;
 end
 
 -- The other alive majors pPlayer is at war with, in GetAliveMajors order.
@@ -353,6 +380,32 @@ function Codec.RelayCheck(sStrength, sIncome, sDead)
 	return string.format("%d:%d:%d", Length(sStrength), Length(sIncome), Length(sDead));
 end
 
+-- ROSE_VICTORY_RELAY, a player's latest relayed victory inputs:
+-- "turn@tourism@points@projects@flat" (diplomatic victory points, space race
+-- projects done, 1 for the Flat Earther agenda else 0), each empty when
+-- unreadable. Read as { Turn, Tourism, DiplomaticPoints, SpaceProjects,
+-- FlatEarther = true, false or nil }; nil when malformed.
+function Codec.ReadVictoryRelay(value)
+	if type(value) ~= "string" then return nil; end
+	local sTurn, sTourism, sPoints, sProjects, sFlat =
+		string.match(value, "^(%-?%d+)@([^@]*)@([^@]*)@([^@]*)@([^@]*)$");
+	if sTurn == nil then return nil; end
+	local kRelay = { Turn = tonumber(sTurn), Tourism = tonumber(sTourism),
+		DiplomaticPoints = tonumber(sPoints), SpaceProjects = tonumber(sProjects) };
+	if sFlat == "1" then kRelay.FlatEarther = true; elseif sFlat == "0" then kRelay.FlatEarther = false; end
+	return kRelay;
+end
+
+function Codec.VictoryRelay(iTurn, sTourism, sPoints, sProjects, sFlat)
+	return string.format("%d@%s@%s@%s@%s", iTurn, sTourism or "", sPoints or "", sProjects or "", sFlat or "");
+end
+
+-- The victory relay message's Check field: the byte lengths of its four fields.
+function Codec.VictoryRelayCheck(sTourism, sPoints, sProjects, sFlat)
+	local function Length(s) return type(s) == "string" and #s or 0; end
+	return string.format("%d:%d:%d:%d", Length(sTourism), Length(sPoints), Length(sProjects), Length(sFlat));
+end
+
 -- ============================================================================
 -- Engine and InGame bridge access
 --
@@ -404,9 +457,11 @@ local function StoreBridgeRelay(iSender, kParams)
 		end
 	end
 	table.sort(tIDs);
+	-- Only alive majors' ids: a message naming an unused slot would crash.
+	local tMajors = GetAliveMajorIDs();
 	local iStored = 0;
 	for _, iPlayerID in ipairs(tIDs) do
-		local pPlayer = Players[iPlayerID];
+		local pPlayer = tMajors[iPlayerID] and Players[iPlayerID] or nil;
 		if pPlayer ~= nil then
 			local kOld = Codec.ReadBridgeRelay(pPlayer:GetProperty(BRIDGE_RELAY));
 			if kOld == nil or kOld.Turn <= iTurn then
@@ -518,6 +573,102 @@ local function GetNetGoldIncome(iPlayerID)
 	return iIncome;
 end
 
+-- ============================================================================
+-- Victory relay: tourism, diplomatic victory points, space race projects and the
+-- Flat Earther agenda are UI-only reads, so the host's InGame script sends them
+-- as their own player operation (RoseVictoryRelay), apart from the bridge
+-- relay, so a fault here cannot reject that message. Same store and freshness
+-- rules. AGENTS.md "Victory relay".
+-- ============================================================================
+local VICTORY_RELAY = "ROSE_VICTORY_RELAY";
+
+local bVictoryRelayFirstPrinted = false;
+local function StoreVictoryRelay(iSender, kParams)
+	if type(kParams) ~= "table" then return; end
+	local iTurn = tonumber(kParams.Turn);
+	if iTurn == nil or iTurn ~= math.floor(iTurn) or iTurn > Game.GetCurrentGameTurn() then return; end
+	local sCheck = Codec.VictoryRelayCheck(kParams.Tourism, kParams.Points, kParams.Projects, kParams.Flat);
+	if kParams.Check ~= sCheck then
+		print("Rose AI: Victory relay turn " .. iTurn .. " from player " .. tostring(iSender)
+			.. " rejected: field lengths " .. sCheck .. ", sent " .. string.gsub(tostring(kParams.Check), "%%", " percent "));
+		return;
+	end
+	local tFields = {
+		Codec.ReadRelayField(kParams.Tourism, RELAY_NUMBER_PATTERN),
+		Codec.ReadRelayField(kParams.Points, RELAY_NUMBER_PATTERN),
+		Codec.ReadRelayField(kParams.Projects, RELAY_NUMBER_PATTERN),
+		Codec.ReadRelayField(kParams.Flat, "^[01]$") };
+	local tIDs, tSeen = {}, {};
+	for _, tField in ipairs(tFields) do
+		for iPlayerID in pairs(tField) do
+			if not tSeen[iPlayerID] then
+				tSeen[iPlayerID] = true;
+				table.insert(tIDs, iPlayerID);
+			end
+		end
+	end
+	table.sort(tIDs);
+	-- Only alive majors' ids: a message naming an unused slot would crash.
+	local tMajors = GetAliveMajorIDs();
+	local iStored = 0;
+	for _, iPlayerID in ipairs(tIDs) do
+		local pPlayer = tMajors[iPlayerID] and Players[iPlayerID] or nil;
+		if pPlayer ~= nil then
+			local kOld = Codec.ReadVictoryRelay(pPlayer:GetProperty(VICTORY_RELAY));
+			if kOld == nil or kOld.Turn <= iTurn then
+				pPlayer:SetProperty(VICTORY_RELAY, Codec.VictoryRelay(iTurn, tFields[1][iPlayerID],
+					tFields[2][iPlayerID], tFields[3][iPlayerID], tFields[4][iPlayerID]));
+				iStored = iStored + 1;
+			end
+		end
+	end
+	if not bVictoryRelayFirstPrinted or ROSE_VERBOSE_LOGS then
+		bVictoryRelayFirstPrinted = true;
+		print("Rose AI: Victory relay turn " .. iTurn .. " from player " .. tostring(iSender)
+			.. " stored for " .. iStored .. " players");
+	end
+end
+
+-- The player's relayed victory inputs from this turn or the last one, else nil;
+-- prints when they become missing or stale and when they are fresh again.
+local tVictoryRelayFresh = {};
+local function ReadFreshVictoryRelay(iPlayerID)
+	local pPlayer = Players[iPlayerID];
+	if pPlayer == nil then return nil; end
+	local kRelay = Codec.ReadVictoryRelay(pPlayer:GetProperty(VICTORY_RELAY));
+	local iTurn = Game.GetCurrentGameTurn();
+	local bFresh = kRelay ~= nil and kRelay.Turn >= iTurn - 1 and kRelay.Turn <= iTurn;
+	if tVictoryRelayFresh[iPlayerID] ~= bFresh then
+		if not bFresh then
+			print("Rose AI: Victory relay reading for player " .. iPlayerID .. " missing or stale turn " .. iTurn
+				.. " (record turn " .. tostring(kRelay ~= nil and kRelay.Turn or nil) .. ")");
+		elseif tVictoryRelayFresh[iPlayerID] == false then
+			print("Rose AI: Victory relay reading for player " .. iPlayerID .. " fresh again turn " .. iTurn);
+		end
+		tVictoryRelayFresh[iPlayerID] = bFresh;
+	end
+	if not bFresh then return nil; end
+	return kRelay;
+end
+
+-- { Tourism, DiplomaticPoints, SpaceProjects, FlatEarther } for the player, any
+-- field nil when unknown; nil when there is no fresh relay and the local bridge
+-- may not be read (a network game) or cannot answer.
+local function GetVictoryInputs(iPlayerID)
+	local kRelay = ReadFreshVictoryRelay(iPlayerID);
+	if kRelay ~= nil then return kRelay; end
+	if not MayReadLocalBridge("victory inputs", iPlayerID) then return nil; end
+	local fnInputs = GetBridgeFunction("GetVictoryInputs");
+	if fnInputs == nil then return nil; end
+	local bOk, kLocal = pcall(fnInputs, iPlayerID);
+	if not bOk or type(kLocal) ~= "table" then return nil; end
+	local function Number(n) return (type(n) == "number" and n == n) and n or nil; end
+	local bFlat = nil;
+	if type(kLocal.FlatEarther) == "boolean" then bFlat = kLocal.FlatEarther; end
+	return { Tourism = Number(kLocal.Tourism), DiplomaticPoints = Number(kLocal.DiplomaticPoints),
+		SpaceProjects = Number(kLocal.SpaceProjects), FlatEarther = bFlat };
+end
+
 -- Envoys and suzerain; false for a minor that takes no envoys; nil when the
 -- bridge cannot answer.
 local function ReadEnvoys(iMinorID, iPlayerID)
@@ -563,6 +714,7 @@ RoseMod.VerboseLogs = ROSE_VERBOSE_LOGS;
 RoseMod.IsEligibleAIPlayer = IsEligibleAIPlayer;
 RoseMod.GetAliveCityOwners = GetAliveCityOwners;
 RoseMod.GetMajorsAtWar = GetMajorsAtWar;
+RoseMod.GetEverAliveMajors = GetEverAliveMajors;
 RoseMod.GetUnitInfo = GetUnitInfo;
 RoseMod.GetUnitOperationName = GetUnitOperationName;
 RoseMod.IsUnitUncommitted = IsUnitUncommitted;
@@ -572,6 +724,8 @@ RoseMod.Guard = Guard;
 RoseMod.NewReasonReporter = NewReasonReporter;
 RoseMod.Codec = Codec;
 RoseMod.StoreBridgeRelay = StoreBridgeRelay;
+RoseMod.StoreVictoryRelay = StoreVictoryRelay;
+RoseMod.GetVictoryInputs = GetVictoryInputs;
 RoseMod.GetDeadPolicySlots = GetDeadPolicySlots;
 RoseMod.GetMilitaryStrength = GetMilitaryStrength;
 RoseMod.GetNetGoldIncome = GetNetGoldIncome;

@@ -1,5 +1,6 @@
 -- ============================================================================
--- Rose AI: lists attached to the war and austerity strategies
+-- Rose AI: lists attached to the war and austerity strategies, and
+-- the base Rapid Expansion lists
 -- (defined in Rose_Strategies.sql). Values are percent changes of the defaults.
 -- AGENTS.md "## Current Features", "### strategies/ (Rose_Strategies.sql, Rose_Strategy_Lists.sql)".
 -- ============================================================================
@@ -61,7 +62,8 @@ INSERT OR REPLACE INTO AiFavoredItems
 ('RoseMilitaryRecoveryYields',       'YIELD_PRODUCTION',                     1,  25),
 ('RoseMilitaryRecoveryYields',       'YIELD_GOLD',                           1,  25);
 
--- Military Recovery: rebuild the army, suppress optional infrastructure;
+-- Military Recovery: rebuild the army, suppress optional infrastructure (the
+-- district and improvement cuts offset most of the Medieval-onward +100);
 -- AGENTS.md "STRATEGY_ROSE_MILITARY_RECOVERY"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseMilitaryRecoveryPseudoYields');
@@ -75,26 +77,40 @@ INSERT OR REPLACE INTO AiFavoredItems
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT',        1,  40),
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_NUMBER',     1,  10),
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_VALUE',      1,  20),
-('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_DISTRICT',                 1, -25),
-('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_IMPROVEMENT',              1, -25),
-('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_WONDER',                   1, -25);
+('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_DISTRICT',                 1, -75),
+('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_IMPROVEMENT',              1, -75),
+('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_WONDER',                   1, -75);
 
 -- The lists below keep the order they always loaded in: the engine reads the
 -- lists of one system (Diplomatic actions, operation slots) in database order.
 
 -- War Advantage: a clearly stronger AI pressing an attack does not propose or
--- make peace;
--- AGENTS.md "STRATEGY_ROSE_WAR_ADVANTAGE"
+-- make peace until it has taken a major's city in the current wars (the peace
+-- block strategy); AGENTS.md "STRATEGY_ROSE_WAR_ADVANTAGE"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseWarAdvantageDiplomacy');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
 ('RoseWarAdvantageDiplomacy',          'DiplomaticActions');
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
-('STRATEGY_ROSE_WAR_ADVANTAGE',     'RoseWarAdvantageDiplomacy');
+('STRATEGY_ROSE_WAR_ADVANTAGE_NO_PEACE', 'RoseWarAdvantageDiplomacy');
 INSERT OR REPLACE INTO AiFavoredItems
     (ListType, Item, Favored, Value) VALUES
 ('RoseWarAdvantageDiplomacy', 'DIPLOACTION_PROPOSE_PEACE_DEAL', 0, 0),
 ('RoseWarAdvantageDiplomacy', 'DIPLOACTION_MAKE_PEACE',         0, 0);
+
+-- Military Recovery: a clearly weaker AI seeks peace (a favored action beats
+-- every other), except leaders whose agenda never makes peace (the Recovery
+-- peace strategy); AGENTS.md "STRATEGY_ROSE_MILITARY_RECOVERY"
+INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
+('RoseMilitaryRecoveryDiplomacy');
+INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
+('RoseMilitaryRecoveryDiplomacy',      'DiplomaticActions');
+INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
+('STRATEGY_ROSE_MILITARY_RECOVERY_PEACE', 'RoseMilitaryRecoveryDiplomacy');
+INSERT OR REPLACE INTO AiFavoredItems
+    (ListType, Item, Favored, Value) VALUES
+('RoseMilitaryRecoveryDiplomacy', 'DIPLOACTION_PROPOSE_PEACE_DEAL', 1, 0),
+('RoseMilitaryRecoveryDiplomacy', 'DIPLOACTION_MAKE_PEACE',         1, 0);
 
 -- At War: no new city-state wars (diplomacy skips a disfavored action);
 -- AGENTS.md "STRATEGY_ROSE_AT_WAR"
@@ -167,16 +183,15 @@ INSERT OR REPLACE INTO AiFavoredItems
 ('RoseAusterityDistricts',         'DISTRICT_COMMERCIAL_HUB',          1),
 ('RoseAusterityDistricts',         'DISTRICT_HARBOR',                  1);
 
--- Austerity At War: trims part of At War's extra unit demand (it stays above
--- base); AGENTS.md "STRATEGY_ROSE_AUSTERITY / _AT_WAR"
-INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseAusterityAtWarPseudoYields');
-INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
-('RoseAusterityAtWarPseudoYields', 'PseudoYields');
-INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
-('STRATEGY_ROSE_AUSTERITY_AT_WAR', 'RoseAusterityAtWarPseudoYields');
-INSERT OR REPLACE INTO AiFavoredItems
-    (ListType, Item, Favored, Value) VALUES
-('RoseAusterityAtWarPseudoYields', 'PSEUDOYIELD_UNIT_COMBAT',          1, -20),
-('RoseAusterityAtWarPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_NUMBER', 1, -10),
-('RoseAusterityAtWarPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_VALUE',  1, -10);
+-- Austerity At War: no list (it no longer trims At War's unit demand: a broke
+-- AI at war still needs its army); the strategy is kept; inert while no list
+-- is attached; AGENTS.md "STRATEGY_ROSE_AUSTERITY / _AT_WAR"
+
+-- Rapid Expansion (base): its Settler weight only (the base +25, on top of the
+-- era windows' +25); no cut to combat units and no pull toward distant sites
+-- (the site thresholds stay); AGENTS.md "Rapid Expansion revamp"
+DELETE FROM AiFavoredItems
+WHERE ListType = 'ExpansionUnitPreferences'
+  AND Item IN ('PSEUDOYIELD_UNIT_COMBAT', 'PSEUDOYIELD_UNIT_NAVAL_COMBAT');
+DELETE FROM Strategy_Priorities
+WHERE StrategyType = 'STRATEGY_RAPID_EXPANSION' AND ListType = 'ExpansionSettlementPreferences';

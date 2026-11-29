@@ -41,8 +41,8 @@ INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
 ('RoseMedievalOnwardDistricts', 'DISTRICT_INDUSTRIAL_ZONE', 1);
 
--- Renaissance onward, science leaders and players whose Science Victory
--- conditions hold: Campus; AGENTS.md "Campus and Theater Square by focus from the Renaissance era"
+-- Renaissance onward, science leaders and players whose victory pick is
+-- Science: Campus; AGENTS.md "Campus and Theater Square by focus from the Renaissance era"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseScienceLeaderDistricts'),
 ('RoseScienceFocusDistricts');
@@ -56,8 +56,8 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
 ('RoseScienceLeaderDistricts', 'DISTRICT_CAMPUS', 1),
 ('RoseScienceFocusDistricts',  'DISTRICT_CAMPUS', 1);
 
--- Renaissance onward, cultural leaders and players whose Culture Victory
--- conditions hold: Theater Square; AGENTS.md "Campus and Theater Square by focus from the Renaissance era"
+-- Renaissance onward, cultural leaders and players whose victory pick is
+-- Culture: Theater Square; AGENTS.md "Campus and Theater Square by focus from the Renaissance era"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseCultureLeaderDistricts'),
 ('RoseCultureFocusDistricts');

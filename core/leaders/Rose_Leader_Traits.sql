@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rose AI: leader trait membership, the two Rose traits, Gandhi's agenda rows.
+-- Rose AI: leader trait membership, the three Rose traits, Gandhi's agenda rows.
 -- The lists attached to these traits are in Rose_Leader_Lists.sql.
 -- AGENTS.md "## Current Features", "### leaders/ (Rose_Leader_Traits.sql, Rose_Leader_Lists.sql)".
 -- ============================================================================
@@ -171,3 +171,21 @@ WHERE LeaderType = 'LEADER_GANDHI'
 
 INSERT OR IGNORE INTO ExclusiveAgendas (AgendaOne, AgendaTwo) VALUES
 ('AGENDA_PEACEKEEPER', 'AGENDA_NUKE_LOVER');
+
+-- New trait: leaders whose own agenda never makes peace (an agenda
+-- DiplomaticActions list disfavoring DIPLOACTION_MAKE_PEACE: Gorgo, Alexander)
+-- keep it; Military Recovery's peace favor skips them (Lua reads the trait);
+-- AGENTS.md "STRATEGY_ROSE_MILITARY_RECOVERY"
+INSERT OR IGNORE INTO Types (Type, Kind) VALUES
+('TRAIT_LEADER_ROSE_NO_PEACE', 'KIND_TRAIT');
+
+INSERT OR IGNORE INTO Traits (TraitType, InternalOnly) VALUES
+('TRAIT_LEADER_ROSE_NO_PEACE', 1);
+
+INSERT OR IGNORE INTO LeaderTraits (LeaderType, TraitType)
+SELECT DISTINCT h.LeaderType, 'TRAIT_LEADER_ROSE_NO_PEACE'
+FROM HistoricalAgendas h
+JOIN AgendaTraits a ON a.AgendaType = h.AgendaType
+JOIN AiLists l ON l.AgendaType = a.TraitType AND l.System = 'DiplomaticActions'
+JOIN AiFavoredItems f ON f.ListType = l.ListType
+WHERE f.Item = 'DIPLOACTION_MAKE_PEACE' AND f.Favored = 0;

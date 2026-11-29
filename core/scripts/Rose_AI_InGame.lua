@@ -770,6 +770,117 @@ local function SendBridgeRelay(sWhy)
 	end
 end
 
+-- ============================================================================
+-- Victory relay: the victory pick's UI-only inputs for every alive major
+-- (tourism, diplomatic victory points, space race projects done, the Flat
+-- Earther agenda), sent by the same machine at the same times as the bridge
+-- relay but as their own player operation, so neither message can reject the
+-- other. AGENTS.md "Victory relay".
+-- ============================================================================
+local VICTORY_RELAY_EVENT = "RoseVictoryRelay";
+
+-- Printed text must not hold "%": the engine print reads it as a format string.
+local function NoPercent(v) return (string.gsub(tostring(v), "%%", " percent ")); end
+
+-- Each field's first failed read is printed once, so the log shows which reads
+-- this UI context lacks; a read answering a non-number counts as failed.
+local tVictoryReadWarned = {};
+local function ReadVictoryField(sField, fn)
+	local bOk, vValue = pcall(fn);
+	local bValid = bOk and (type(vValue) == "number" and vValue == vValue or type(vValue) == "boolean");
+	if not bValid and not tVictoryReadWarned[sField] then
+		tVictoryReadWarned[sField] = true;
+		print("Rose_AI_InGame: Rose AI: Victory relay read " .. sField .. " failed; left out: " .. NoPercent(vValue));
+	end
+	if not bValid then return nil; end
+	return vValue;
+end
+
+-- The player's agendas, historical first: GetAgendaTypes (base game UI), else
+-- the Agenda field of GetAgendasAndVisibilities (Gathering Storm UI).
+local function ReadAgendaTypes(pPlayer)
+	local bOk, tAgendas = pcall(function() return pPlayer:GetAgendaTypes(); end);
+	if bOk and type(tAgendas) == "table" then return tAgendas; end
+	local tTypes = {};
+	for _, kEntry in ipairs(pPlayer:GetAgendasAndVisibilities()) do table.insert(tTypes, kEntry.Agenda); end
+	return tTypes;
+end
+
+-- One player's inputs; a field is nil when its read fails.
+function RoseGetVictoryInputs(iPlayerID)
+	local pPlayer = Players[iPlayerID];
+	if pPlayer == nil then return nil; end
+	local bFlat = ReadVictoryField("agendas", function()
+		for _, vAgenda in ipairs(ReadAgendaTypes(pPlayer)) do
+			local kAgenda = GameInfo.Agendas[vAgenda];
+			if kAgenda ~= nil and kAgenda.AgendaType == "AGENDA_FLAT_EARTHER" then return true; end
+		end
+		return false;
+	end);
+	return {
+		Tourism = ReadVictoryField("tourism", function() return pPlayer:GetStats():GetTourism(); end),
+		DiplomaticPoints = ReadVictoryField("diplomatic victory points", function()
+			return pPlayer:GetStats():GetDiplomaticVictoryPoints();
+		end),
+		SpaceProjects = ReadVictoryField("space projects", function()
+			local pStats = pPlayer:GetStats();
+			local iCount = 0;
+			for row in GameInfo.Projects() do
+				if row.SpaceRace and row.MaxPlayerInstances == 1 and pStats:GetNumProjectsAdvanced(row.Index) > 0 then
+					iCount = iCount + 1;
+				end
+			end
+			return iCount;
+		end),
+		FlatEarther = bFlat,
+	};
+end
+
+RoseAI.GetVictoryInputs = RoseGetVictoryInputs;
+
+local function SendVictoryRelay(sWhy)
+	if not IsRelaySender() then return; end
+	local iTurn = Game.GetCurrentGameTurn();
+	local tTourism, tPoints, tProjects, tFlat = {}, {}, {}, {};
+	for _, pPlayer in ipairs(PlayerManager.GetAliveMajors()) do
+		local iPlayerID = pPlayer:GetID();
+		local kInputs = RoseGetVictoryInputs(iPlayerID) or {};
+		local sTourism = FormatRelayNumber(kInputs.Tourism);
+		if sTourism ~= nil then table.insert(tTourism, iPlayerID .. "=" .. sTourism); end
+		local sPoints = FormatRelayNumber(kInputs.DiplomaticPoints);
+		if sPoints ~= nil then table.insert(tPoints, iPlayerID .. "=" .. sPoints); end
+		local sProjects = FormatRelayNumber(kInputs.SpaceProjects);
+		if sProjects ~= nil then table.insert(tProjects, iPlayerID .. "=" .. sProjects); end
+		if kInputs.FlatEarther ~= nil then
+			table.insert(tFlat, iPlayerID .. "=" .. (kInputs.FlatEarther and "1" or "0"));
+		end
+	end
+	local sTourism, sPoints = JoinSorted(tTourism), JoinSorted(tPoints);
+	local sProjects, sFlat = JoinSorted(tProjects), JoinSorted(tFlat);
+	UI.RequestPlayerOperation(Game.GetLocalPlayer(), PlayerOperations.EXECUTE_SCRIPT, {
+		OnStart = VICTORY_RELAY_EVENT,
+		Turn = iTurn,
+		Tourism = sTourism,
+		Points = sPoints,
+		Projects = sProjects,
+		Flat = sFlat,
+		-- The byte lengths of the four fields, so a message cut short is rejected.
+		Check = string.format("%d:%d:%d:%d", #sTourism, #sPoints, #sProjects, #sFlat)
+	});
+	if ROSE_VERBOSE_LOGS then
+		print("Rose_AI_InGame: Rose AI: Victory relay sent turn " .. iTurn .. " (" .. sWhy .. ")");
+	end
+end
+
+local sVictoryRelayLastError = nil;
+local function TrySendVictoryRelay(sWhy)
+	local bOk, sError = pcall(SendVictoryRelay, sWhy);
+	if not bOk and tostring(sError) ~= sVictoryRelayLastError then
+		sVictoryRelayLastError = tostring(sError);
+		print("Rose_AI_InGame: Rose AI ERROR: Victory relay: " .. NoPercent(sVictoryRelayLastError));
+	end
+end
+
 -- A failure is printed once per distinct error.
 local sRelayLastError = nil;
 local function TrySendBridgeRelay(sWhy)
@@ -793,7 +904,7 @@ end
 
 for sEvent, sWhy in pairs({ LocalPlayerTurnBegin = "turn start", LoadScreenClose = "load" }) do
 	if Events[sEvent] ~= nil then
-		Events[sEvent].Add(function() TrySendBridgeRelay(sWhy); end);
+		Events[sEvent].Add(function() TrySendBridgeRelay(sWhy); TrySendVictoryRelay(sWhy); end);
 	else
 		print("Rose_AI_InGame: Rose AI ERROR: Bridge relay hook " .. sEvent .. " is missing");
 	end

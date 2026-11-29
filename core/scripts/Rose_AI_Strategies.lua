@@ -1,10 +1,11 @@
 -- ============================================================================
 -- Rose AI: the war, austerity and era window strategy conditions and the
--- latches. Defines the five RoseActiveStrategy* globals and fills the
+-- latches. Defines the seven RoseActiveStrategy* globals and fills the
 -- RoseForbidStrategy* callbacks; latches are written only from
 -- PlayerTurnStarted, the era windows keep no state. State:
 -- ROSE_MILITARY_RECOVERY_LATCH, ROSE_WAR_ADVANTAGE_LATCH,
--- ROSE_WAR_ADVANTAGE_SINCE/_PRESS_TURN, ROSE_AUSTERITY_LATCH,
+-- ROSE_WAR_ADVANTAGE_SINCE/_PRESS_TURN, ROSE_WAR_CAPTURE (written from
+-- CityConquered, cleared at peace), ROSE_AUSTERITY_LATCH,
 -- ROSE_AUSTERITY_NEG_TURNS/_POS_TURNS/_TURN. AGENTS.md "Dynamic war-strategy
 -- conditions", "Austerity latch", "Era window strategies".
 -- ============================================================================
@@ -80,8 +81,9 @@ end
 -- operation of ours targets a major we are at war with (or did within the
 -- grace turns), holds through the first ADVANTAGE_MIN_TURNS of its first entry
 -- in a war, and after that only while such an operation runs, so an AI whose
--- attack ended or was beaten off can make peace. AGENTS.md
--- "STRATEGY_ROSE_WAR_ADVANTAGE".
+-- attack ended or was beaten off can make peace. Its peace block (a separate
+-- strategy) lasts only until we take a major's city in the current wars, so a
+-- winner can then cash in. AGENTS.md "STRATEGY_ROSE_WAR_ADVANTAGE".
 -- ============================================================================
 local RECOVERY_ENTER_PERCENT = 70;
 local RECOVERY_RELEASE_PERCENT = 85;
@@ -95,6 +97,8 @@ local ADVANTAGE_LATCH = "ROSE_WAR_ADVANTAGE_LATCH";
 local ADVANTAGE_SINCE = "ROSE_WAR_ADVANTAGE_SINCE";
 -- Last turn start an operation of ours targeted a major we are at war with.
 local ADVANTAGE_PRESS_TURN = "ROSE_WAR_ADVANTAGE_PRESS_TURN";
+-- 1 once we took a city from a major we are at war with in the current wars.
+local WAR_CAPTURE = "ROSE_WAR_CAPTURE";
 
 local function SetLatch(pPlayer, sProperty, bActive)
 	local bWasActive = pPlayer:GetProperty(sProperty) == 1;
@@ -158,7 +162,7 @@ local function UpdateAdvantageLatch(pPlayer, iTurn, iWars, iOurStrength, iEnemyS
 		if bWasActive then
 			-- Opposing armies gone: no ratio, and nothing weakens us.
 			if iEnemyStrength > 0 and iOurScaled < iEnemyStrength * ADVANTAGE_RELEASE_PERCENT then
-				bActive, sWhy = false, "strength under " .. ADVANTAGE_RELEASE_PERCENT .. "%";
+				bActive, sWhy = false, "strength under " .. ADVANTAGE_RELEASE_PERCENT .. " percent";
 			end
 		elseif iEnemyStrength > 0 and iOurScaled >= iEnemyStrength * ADVANTAGE_ENTER_PERCENT then
 			if bPressing then
@@ -190,6 +194,7 @@ local function UpdateWarStrategyLatches(iPlayerID)
 		SetLatch(pPlayer, ADVANTAGE_LATCH, false);
 		ClearProperty(pPlayer, ADVANTAGE_SINCE);
 		ClearProperty(pPlayer, ADVANTAGE_PRESS_TURN);
+		ClearProperty(pPlayer, WAR_CAPTURE);
 		return;
 	end
 	local iWars, iOurStrength, iEnemyStrength, bStrengthValid =
@@ -199,6 +204,7 @@ local function UpdateWarStrategyLatches(iPlayerID)
 		SetLatch(pPlayer, ADVANTAGE_LATCH, false);
 		ClearProperty(pPlayer, ADVANTAGE_SINCE);
 		ClearProperty(pPlayer, ADVANTAGE_PRESS_TURN);
+		ClearProperty(pPlayer, WAR_CAPTURE);
 		return;
 	end
 	UpdateAdvantageLatch(pPlayer, Game.GetCurrentGameTurn(), iWars,
@@ -238,6 +244,46 @@ function RoseActiveStrategyWarAdvantage(iPlayerID, iThreshold)
 	return bActive;
 end
 
+-- Military Recovery's peace favor: Recovery, except a leader whose agenda
+-- never makes peace (the Rose no-peace trait).
+local tNoPeaceTraits = { "TRAIT_LEADER_ROSE_NO_PEACE" };
+function RoseActiveStrategyMilitaryRecoveryPeace(iPlayerID, iThreshold)
+	return RoseActiveStrategyMilitaryRecovery(iPlayerID, iThreshold)
+		and not PlayerHasLeaderTrait(iPlayerID, tNoPeaceTraits);
+end
+
+-- War Advantage's peace block: while War Advantage holds and no major's city
+-- has been taken in the current wars.
+function RoseActiveStrategyWarAdvantageNoPeace(iPlayerID, iThreshold)
+	local iWars, iOurStrength, iEnemyStrength, bStrengthValid =
+		GetMajorWarContext(iPlayerID);
+	local bActive = iWars > 0 and IsLatched(iPlayerID, ADVANTAGE_LATCH)
+		and not IsLatched(iPlayerID, WAR_CAPTURE);
+	LogWarStrategyChange(iPlayerID, "WAR_ADVANTAGE_NO_PEACE", bActive,
+		iWars, iOurStrength, iEnemyStrength, bStrengthValid);
+	return bActive;
+end
+
+-- Records a capture: an eligible AI took a city from a major it is at war
+-- with. Both ids come from the event.
+local function OnWarCityConquered(iCapturerID, iOwnerID)
+	local pPlayer = Players[iCapturerID];
+	local pOwner = Players[iOwnerID];
+	if pPlayer == nil or pOwner == nil or not IsEligibleAIPlayer(pPlayer)
+		or not pOwner:IsMajor() or pPlayer:GetProperty(WAR_CAPTURE) == 1 then
+		return;
+	end
+	if not pPlayer:GetDiplomacy():IsAtWarWith(iOwnerID) then return; end
+	pPlayer:SetProperty(WAR_CAPTURE, 1);
+	print("Rose AI: War capture player " .. iCapturerID .. " took a city from player "
+		.. iOwnerID .. " turn " .. Game.GetCurrentGameTurn() .. "; War Advantage no longer blocks peace");
+end
+if GameEvents.CityConquered ~= nil and Guard ~= nil then
+	GameEvents.CityConquered.Add(function(iCapturerID, iOwnerID, iCityID, iX, iY)
+		Guard("War capture handler", OnWarCityConquered, iCapturerID, iOwnerID);
+	end);
+end
+
 -- The SQL conditions are Forbidden rows, so these callbacks answer "block this
 -- strategy now?". With no positive condition, a failed check would leave the
 -- strategy allowed, so any error forbids instead, as does a missing Core.
@@ -257,6 +303,12 @@ tForbidStrategy.RoseForbidStrategyMilitaryRecovery = function(iPlayerID, iThresh
 end
 tForbidStrategy.RoseForbidStrategyWarAdvantage = function(iPlayerID, iThreshold)
 	return ForbidUnlessActive(RoseActiveStrategyWarAdvantage, iPlayerID, iThreshold);
+end
+tForbidStrategy.RoseForbidStrategyMilitaryRecoveryPeace = function(iPlayerID, iThreshold)
+	return ForbidUnlessActive(RoseActiveStrategyMilitaryRecoveryPeace, iPlayerID, iThreshold);
+end
+tForbidStrategy.RoseForbidStrategyWarAdvantageNoPeace = function(iPlayerID, iThreshold)
+	return ForbidUnlessActive(RoseActiveStrategyWarAdvantageNoPeace, iPlayerID, iThreshold);
 end
 
 -- ============================================================================
@@ -373,14 +425,17 @@ end
 -- lists sit on these instead. Each is on while the player's era lies in its
 -- range (no sLast: to the end of the game) and, for a leader window, the leader
 -- has one of tTraits (any leader when it is nil) and none of tExcludeTraits; a bGoldenAge window also
--- needs a Golden Age, a bFoundedReligion window a religion the player founded.
+-- needs a Golden Age, a bFoundedReligion window a religion the player founded,
+-- a bNoFoundedReligion window none, a bReligionSlotOpen window a religion slot
+-- still open in the world, and a bNoMajorWar window no war with a major.
+-- RapidExpansion gates the base Rapid Expansion strategy, whose own conditions
+-- still apply.
 -- There is one Golden window per dedication era, so each starts at most once
 -- and the engine's 20-turn restart hold never meets it.
 -- Trait, era, age and religion are synchronized game state, so every machine
--- agrees. RenaissanceOnward is only the era gate of the focus
--- strategies, whose other conditions are engine rows. AGENTS.md "Era window
--- strategies", "Leader era window strategies", "Focus strategies",
--- "Dedication preferences".
+-- agrees. AGENTS.md "Era window strategies", "Leader era window strategies",
+-- "Dedication preferences", "Religion push for non-religious AIs", "Rapid
+-- Expansion revamp".
 -- ============================================================================
 local tSaladinTraits = { "TRAIT_LEADER_RIGHTEOUSNESS_OF_FAITH", "TRAIT_LEADER_SALADIN_ALT" };
 -- Mvemba's trait (no Holy Sites): kept out of the Faith neutral windows.
@@ -392,7 +447,6 @@ local tEraWindows = {
 	{ sCallback = "MedievalEra",    sFirst = "ERA_MEDIEVAL",    sLast = "ERA_MEDIEVAL" },
 	{ sCallback = "RenaissanceEra", sFirst = "ERA_RENAISSANCE", sLast = "ERA_RENAISSANCE" },
 	{ sCallback = "MedievalToIndustrial", sFirst = "ERA_MEDIEVAL", sLast = "ERA_INDUSTRIAL" },
-	{ sCallback = "RenaissanceOnward", sFirst = "ERA_RENAISSANCE" },
 	{ sCallback = "ReligiousEarly", sFirst = "ERA_ANCIENT",     sLast = "ERA_CLASSICAL",
 		tTraits = { "TRAIT_LEADER_RELIGIOUS_MAJOR_CIV" }, tExcludeTraits = tSaladinTraits },
 	{ sCallback = "ReligiousHolySite", sFirst = "ERA_ANCIENT",  sLast = "ERA_MEDIEVAL",
@@ -419,7 +473,8 @@ local tEraWindows = {
 	{ sCallback = "ReligiousFaithAncient", sFirst = "ERA_ANCIENT", sLast = "ERA_ANCIENT",
 		tTraits = { "TRAIT_LEADER_RELIGIOUS_MAJOR_CIV" } },
 	{ sCallback = "NonReligiousProphet", sFirst = "ERA_CLASSICAL", sLast = "ERA_MEDIEVAL",
-		tExcludeTraits = tReligiousOrConvertTraits },
+		tExcludeTraits = tReligiousOrConvertTraits, bNoFoundedReligion = true, bReligionSlotOpen = true },
+	{ sCallback = "RapidExpansion", sFirst = "ERA_ANCIENT", sLast = "ERA_MEDIEVAL", bNoMajorWar = true },
 };
 
 -- Golden (or Heroic) Age from ROSE_GOLDEN_AGE, the player property the Golden
@@ -454,11 +509,50 @@ local function HasFoundedReligion(iPlayerID)
 	if not bOk then
 		if not bReligionReadWarned then
 			bReligionReadWarned = true;
-			print("Rose AI: Founded religion read failed; religion windows stay off: " .. tostring(bFounded));
+			print("Rose AI: Founded religion read failed; counted as no religion: " .. tostring(bFounded));
 		end
 		return false;
 	end
 	return bFounded == true;
+end
+
+-- Whether a religion can still be founded in the world: fewer religions (not
+-- pantheons) than the map size's Great Prophets. Nil when unreadable, printed
+-- once; the founded count is printed when it changes.
+local iMaxReligions = nil;
+local iReligionsPrinted = nil;
+local bSlotReadWarned = false;
+local function ReligionSlotOpen()
+	local bOk, iFounded = pcall(function()
+		if iMaxReligions == nil then
+			local sMapSize = GameInfo.Maps[Map.GetMapSize()].MapSizeType;
+			for row in GameInfo.Map_GreatPersonClasses() do
+				if row.MapSizeType == sMapSize and row.GreatPersonClassType == "GREAT_PERSON_CLASS_PROPHET" then
+					iMaxReligions = row.MaxWorldInstances;
+				end
+			end
+		end
+		local iCount = 0;
+		for _, kEntry in ipairs(Game.GetReligion():GetReligions()) do
+			local kReligion = GameInfo.Religions[kEntry.Religion];
+			if kReligion ~= nil and not kReligion.Pantheon then iCount = iCount + 1; end
+		end
+		return iCount;
+	end);
+	if not bOk or type(iFounded) ~= "number" or type(iMaxReligions) ~= "number" then
+		if not bSlotReadWarned then
+			bSlotReadWarned = true;
+			print("Rose AI: Religion slot read failed: " .. tostring(iFounded)
+				.. " (max " .. tostring(iMaxReligions) .. ")");
+		end
+		return nil;
+	end
+	if iReligionsPrinted ~= iFounded then
+		iReligionsPrinted = iFounded;
+		print("Rose AI: Religions founded " .. iFounded .. " of " .. iMaxReligions
+			.. " turn " .. tostring(Game.GetCurrentGameTurn()));
+	end
+	return iFounded < iMaxReligions;
 end
 
 local tEraWindowState = {};
@@ -476,7 +570,11 @@ local function IsEraWindowActive(iPlayerID, kWindow)
 		and (kWindow.tTraits == nil or PlayerHasLeaderTrait(iPlayerID, kWindow.tTraits))
 		and (kWindow.tExcludeTraits == nil or not PlayerHasLeaderTrait(iPlayerID, kWindow.tExcludeTraits))
 		and (not kWindow.bGoldenAge or HasGoldenAge(iPlayerID))
-		and (not kWindow.bFoundedReligion or HasFoundedReligion(iPlayerID)) then
+		and (not kWindow.bFoundedReligion or HasFoundedReligion(iPlayerID))
+		and (not kWindow.bNoFoundedReligion or not HasFoundedReligion(iPlayerID))
+		-- An unreadable slot count counts as open: the era range still ends it.
+		and (not kWindow.bReligionSlotOpen or ReligionSlotOpen() ~= false)
+		and (not kWindow.bNoMajorWar or #GetMajorsAtWar(pPlayer) == 0) then
 		iEra = GetPlayerEraIndex(pPlayer);
 		local iFirst = GetEraIndex(kWindow.sFirst);
 		local iLast = kWindow.sLast ~= nil and GetEraIndex(kWindow.sLast) or nil;
@@ -514,6 +612,9 @@ for _, kWindow in ipairs(tEraWindows) do
 	end
 end
 
+RoseMod.ForbidUnlessActive = ForbidUnlessActive;
+RoseMod.HasFoundedReligion = HasFoundedReligion;
+RoseMod.ReligionSlotOpen = ReligionSlotOpen;
 RoseMod.UpdateWarStrategyLatches = UpdateWarStrategyLatches;
 RoseMod.UpdateAusterityLatch = UpdateAusterityLatch;
 RoseMod.IsLatched = IsLatched;

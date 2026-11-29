@@ -17,11 +17,13 @@ Most changes are AI preference weights: they make an option more or less attract
 ### Economy and development
 
 - Food and Production weighted up from the Ancient to the Renaissance era, with some early Culture and less early Science. Each era's weights apply only while the AI is in that era.
-- Higher priority for population, Traders (always), Great Merchants (Classical and Medieval), Great Engineers, and districts and Science from the Medieval to the Industrial era.
-- Favored districts: Government Plazas, Aqueducts, Diplomatic Quarters and Dams (always; no Dams for Egypt), 15 civilizations' unique districts (always), Commercial Hubs (Classical and Medieval), Industrial Zones (from the Medieval era), Campuses for science leaders and Theater Squares for cultural leaders from the Renaissance (also for any AI meeting the Science or Culture Victory conditions then), and Aerodromes for aggressive military leaders and AIs pursuing a military victory.
+- Higher priority for population, Traders (always), Great Merchants (Classical and Medieval), Great Engineers, and districts, improvements and Science from the Medieval era on.
+- Favored districts: Government Plazas, Aqueducts, Diplomatic Quarters and Dams (always; no Dams for Egypt), 15 civilizations' unique districts (always), Commercial Hubs (Classical and Medieval), Industrial Zones (from the Medieval era), Campuses for science leaders and Theater Squares for cultural leaders from the Renaissance (also for any AI whose chosen victory is Science or Culture then), and Aerodromes for aggressive military leaders and AIs pursuing a military victory.
 - Technology and civic priorities: Engineering (the first siege units), Astrology for religious AIs, Feudalism and Political Philosophy; the later government civics come from the civic grants below.
 - Dedications: Monumentality for every AI in a Golden Age; otherwise Monumentality, Free Inquiry for science leaders until the Renaissance, and Monumentality or, once they have founded a religion, Exodus of the Evangelists for religious leaders. Pen, Brush and Voice is not favored.
-- Religious Victory is pursued only after founding a religion, except by religious leaders.
+- Each AI pursues one victory at a time: religious leaders pursue religion whenever they still can; other AIs pursue Religious Victory only after founding a religion; from the Medieval era the rest pick the victory that suits their leader and position, re-checked every 20 turns and changed only for a clearly better one.
+- Non-religious AIs push for a religion (more Faith and Great Prophet points) in the Classical and Medieval eras while they have none and a religion can still be founded.
+- Early expansion: Settlers get a higher priority in the Ancient to Medieval eras, and higher again while the base game's expansion strategy runs (peace, a free site, no threatened city); that strategy no longer cuts combat units or sends settlers further away, and it stops at once in a war with another major civilization.
 - Improvements (and so Builders) valued more from the Medieval to the Industrial era.
 
 ### Civics and policy cards
@@ -36,9 +38,9 @@ Most changes are AI preference weights: they make an option more or less attract
 
 Rose adds strategies for wars against other major civilizations, plus an austerity mode:
 
-- **At War:** more Production, Gold and army, naval units and replacements; less demand for optional districts, improvements and wonders; enemy cities valued more as targets. While it lasts, the AI starts no new wars on city-states and no planned attacks (a Military Victory AI keeps one).
-- **Military Recovery:** while the AI's military strength is below 70% of its combined major-civilization enemies (until it recovers to 85%), it rebuilds harder, cuts optional infrastructure further, adds City Defense capacity and gives up its planned attack slot.
-- **War Advantage:** while the AI is at least 125% as strong as its enemies (until it falls below 110%), it does not seek peace (it can still accept an offer) and gets a second wartime attack.
+- **At War:** more Production, Gold and army, naval units and replacements; less demand for wonders (districts and improvements keep their peacetime priority); enemy cities valued more as targets. While it lasts, the AI starts no new wars on city-states and no planned attacks (a Military Victory AI keeps one).
+- **Military Recovery:** while the AI's military strength is below 70% of its combined major-civilization enemies (until it recovers to 85%), it rebuilds harder, cuts districts, improvements and wonders by a quarter, adds City Defense capacity and gives up its planned attack slot.
+- **War Advantage:** while the AI is at least 125% as strong as its enemies (until it falls below 110%) and is pressing an attack on them, it does not seek peace (it can still accept an offer) and gets a second wartime attack. After its first 20 turns at war it lasts only while one of its military operations against those enemies is still running (or ran within the last 5 turns), so an AI whose attack has ended or been beaten off goes back to normal peace logic.
 - **Austerity:** when the AI is nearly out of Gold and losing Gold each turn, it favors Gold, Traders, Commercial Hubs and Harbors and trims part of its extra wartime unit demand until the treasury recovers. It never disbands units or cancels attacks.
 
 The strength checks use the engine's military-strength value through the InGame UI bridge and stay off when that value is unavailable.

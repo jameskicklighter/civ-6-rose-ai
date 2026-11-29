@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameData>
+  <LocalizedText>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_NAME" Language="en_US">
+      <Text>City-State Starting Difficulty</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_DESCRIPTION" Language="en_US">
+      <Text>Every city-state starts with at least the extra units and walls the game gives city-states at this difficulty: extra units from Emperor, Ancient Walls from Immortal. A city-state already at a higher difficulty keeps its own. In multiplayer the game starts every city-state at Prince, whatever difficulty the players picked. Only the starting units and walls change.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_PRINCE" Language="en_US">
+      <Text>Prince (Default)</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_PRINCE_DESCRIPTION" Language="en_US">
+      <Text>The game's own city-state start, unchanged.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_EMPEROR_DESCRIPTION" Language="en_US">
+      <Text>City-states start with at least the extra units of Emperor.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_IMMORTAL_DESCRIPTION" Language="en_US">
+      <Text>City-states start with Ancient Walls and at least the extra units of Immortal.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_DEITY_DESCRIPTION" Language="en_US">
+      <Text>City-states start with the extra units of Deity and Ancient Walls.</Text>
+    </Replace>
+  </LocalizedText>
+</GameData>

@@ -47,12 +47,17 @@ INSERT OR IGNORE INTO StrategyConditions (StrategyType, ConditionFunction, Thres
 ('STRATEGY_ROSE_MODERN_ONWARD',      'Is Modern',      1);
 
 -- War strategies (major wars only): At War, Military Recovery (below 70% of
--- the combined enemy strength) and War Advantage (125% or more); AGENTS.md
+-- the combined enemy strength), War Advantage (125% or more while an attack
+-- of ours runs), its peace block (War Advantage until we take a major's
+-- city in the current wars) and Recovery's peace favor (Military Recovery
+-- except leaders whose agenda never makes peace); AGENTS.md
 -- "STRATEGY_ROSE_AT_WAR", "STRATEGY_ROSE_MILITARY_RECOVERY", "STRATEGY_ROSE_WAR_ADVANTAGE"
 INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 ('STRATEGY_ROSE_AT_WAR',            'KIND_VICTORY_STRATEGY'),
 ('STRATEGY_ROSE_MILITARY_RECOVERY', 'KIND_VICTORY_STRATEGY'),
-('STRATEGY_ROSE_WAR_ADVANTAGE',      'KIND_VICTORY_STRATEGY');
+('STRATEGY_ROSE_WAR_ADVANTAGE',      'KIND_VICTORY_STRATEGY'),
+('STRATEGY_ROSE_WAR_ADVANTAGE_NO_PEACE', 'KIND_VICTORY_STRATEGY'),
+('STRATEGY_ROSE_MILITARY_RECOVERY_PEACE', 'KIND_VICTORY_STRATEGY');
 
 -- No positive condition and one Forbidden Lua check each: the engine keeps an
 -- adopted strategy 20 turns unless a Forbidden condition turns true, so this
@@ -60,13 +65,17 @@ INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 INSERT OR IGNORE INTO Strategies (StrategyType, NumConditionsNeeded) VALUES
 ('STRATEGY_ROSE_AT_WAR',            0),
 ('STRATEGY_ROSE_MILITARY_RECOVERY', 0),
-('STRATEGY_ROSE_WAR_ADVANTAGE',     0);
+('STRATEGY_ROSE_WAR_ADVANTAGE',     0),
+('STRATEGY_ROSE_WAR_ADVANTAGE_NO_PEACE', 0),
+('STRATEGY_ROSE_MILITARY_RECOVERY_PEACE', 0);
 
 INSERT OR IGNORE INTO StrategyConditions
     (StrategyType, ConditionFunction, Disqualifier) VALUES
 ('STRATEGY_ROSE_AT_WAR',            'Is Not Major', 1),
 ('STRATEGY_ROSE_MILITARY_RECOVERY', 'Is Not Major', 1),
-('STRATEGY_ROSE_WAR_ADVANTAGE',     'Is Not Major', 1);
+('STRATEGY_ROSE_WAR_ADVANTAGE',     'Is Not Major', 1),
+('STRATEGY_ROSE_WAR_ADVANTAGE_NO_PEACE', 'Is Not Major', 1),
+('STRATEGY_ROSE_MILITARY_RECOVERY_PEACE', 'Is Not Major', 1);
 
 -- ThresholdValue is documentation only: the entry/release percentages are Lua
 -- constants in the gameplay scripts (70/85 and 125/110). Change them there.
@@ -74,7 +83,9 @@ INSERT OR IGNORE INTO StrategyConditions
     (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden) VALUES
 ('STRATEGY_ROSE_AT_WAR',            'Call Lua Function', 'RoseForbidStrategyAtWar',            0,   1),
 ('STRATEGY_ROSE_MILITARY_RECOVERY', 'Call Lua Function', 'RoseForbidStrategyMilitaryRecovery', 70,  1),
-('STRATEGY_ROSE_WAR_ADVANTAGE',     'Call Lua Function', 'RoseForbidStrategyWarAdvantage',     125, 1);
+('STRATEGY_ROSE_WAR_ADVANTAGE',     'Call Lua Function', 'RoseForbidStrategyWarAdvantage',     125, 1),
+('STRATEGY_ROSE_WAR_ADVANTAGE_NO_PEACE', 'Call Lua Function', 'RoseForbidStrategyWarAdvantageNoPeace', 125, 1),
+('STRATEGY_ROSE_MILITARY_RECOVERY_PEACE', 'Call Lua Function', 'RoseForbidStrategyMilitaryRecoveryPeace', 70, 1);
 
 -- Austerity (a broke AI) and Austerity At War (also at war with a major), latched
 -- by the gameplay scripts; same Forbidden layout, ThresholdValue documentation only;
@@ -97,9 +108,10 @@ INSERT OR IGNORE INTO StrategyConditions
 ('STRATEGY_ROSE_AUSTERITY',        'Call Lua Function', 'RoseForbidStrategyAusterity',      30, 1),
 ('STRATEGY_ROSE_AUSTERITY_AT_WAR', 'Call Lua Function', 'RoseForbidStrategyAusterityAtWar', 30, 1);
 
--- "This era only" windows (and one Medieval-to-Industrial range): the base era
--- strategies never end, so per-era lists go here; same Forbidden layout, the Lua
--- check reads the player's era; AGENTS.md "Era window strategies"
+-- "This era only" windows (and one Medieval-to-Industrial range, kept; inert
+-- while no list is attached to it): the base era strategies never end, so
+-- per-era lists go here; same Forbidden layout, the Lua check reads the
+-- player's era; AGENTS.md "Era window strategies"
 INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 ('STRATEGY_ROSE_ANCIENT_ERA',     'KIND_VICTORY_STRATEGY'),
 ('STRATEGY_ROSE_CLASSICAL_ERA',   'KIND_VICTORY_STRATEGY'),
@@ -221,46 +233,66 @@ INSERT OR IGNORE INTO TraitModifiers (TraitType, ModifierId)
 SELECT 'TRAIT_LEADER_MAJOR_CIV', 'ROSE_GOLDEN_AGE_FLAG'
 WHERE EXISTS (SELECT 1 FROM Modifiers WHERE ModifierId = 'ROSE_GOLDEN_AGE_FLAG');
 
--- Religious Victory needs all three of its conditions (religious leaders two,
--- through their base -1), so a founded religion is one of them for every other
--- leader: its Faith city and unconverted-cities conditions hold from the start;
--- AGENTS.md "Religious Victory needs a religion"
-UPDATE Strategies SET NumConditionsNeeded = 3
-WHERE StrategyType = 'VICTORY_STRATEGY_RELIGIOUS_VICTORY' AND NumConditionsNeeded = 2;
+-- Victory strategies, one at a time: the gameplay scripts pick at most one per
+-- player (Rose_AI_Victory.lua). No positive condition, no Exclusive row (one
+-- would stop the pick) and one Forbidden Lua check each, so a victory strategy
+-- runs exactly while it is the pick; the base disqualifiers stay; AGENTS.md
+-- "One victory strategy at a time"
+UPDATE Strategies SET NumConditionsNeeded = 0
+WHERE StrategyType IN ('VICTORY_STRATEGY_SCIENCE_VICTORY', 'VICTORY_STRATEGY_CULTURAL_VICTORY',
+    'VICTORY_STRATEGY_RELIGIOUS_VICTORY', 'VICTORY_STRATEGY_MILITARY_VICTORY',
+    'VICTORY_STRATEGY_DIPLOMATIC_VICTORY');
 
--- Focus strategies: copies of the base Science and Culture Victory strategies
--- (conditions needed and every non-Exclusive condition row, read from the base
--- rows) that a Forbidden Lua check holds off before the Renaissance era, since
--- no list can be both strategy- and era-limited; AGENTS.md "Focus strategies"
+DELETE FROM StrategyConditions
+WHERE StrategyType IN ('VICTORY_STRATEGY_SCIENCE_VICTORY', 'VICTORY_STRATEGY_CULTURAL_VICTORY',
+    'VICTORY_STRATEGY_RELIGIOUS_VICTORY', 'VICTORY_STRATEGY_MILITARY_VICTORY',
+    'VICTORY_STRATEGY_DIPLOMATIC_VICTORY')
+  AND Disqualifier = 0;
+
+INSERT OR IGNORE INTO StrategyConditions
+    (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden)
+SELECT s.StrategyType, 'Call Lua Function', v.Callback, 0, 1
+FROM (SELECT 'VICTORY_STRATEGY_SCIENCE_VICTORY' AS StrategyType, 'RoseForbidStrategyScienceVictory' AS Callback
+      UNION ALL SELECT 'VICTORY_STRATEGY_CULTURAL_VICTORY',   'RoseForbidStrategyCultureVictory'
+      UNION ALL SELECT 'VICTORY_STRATEGY_RELIGIOUS_VICTORY',  'RoseForbidStrategyReligiousVictory'
+      UNION ALL SELECT 'VICTORY_STRATEGY_MILITARY_VICTORY',   'RoseForbidStrategyMilitaryVictory'
+      UNION ALL SELECT 'VICTORY_STRATEGY_DIPLOMATIC_VICTORY', 'RoseForbidStrategyDiplomaticVictory') v
+JOIN Strategies s ON s.StrategyType = v.StrategyType;
+
+-- The leaders' victory preferences (negative Strategies values, which would
+-- lower the conditions needed below 0) are the pick's leader lean instead; the
+-- Flat Earther +5 stays and keeps Science off for good; AGENTS.md "One victory
+-- strategy at a time"
+DELETE FROM AiFavoredItems
+WHERE Value < 0
+  AND Item IN ('VICTORY_STRATEGY_SCIENCE_VICTORY', 'VICTORY_STRATEGY_CULTURAL_VICTORY',
+    'VICTORY_STRATEGY_RELIGIOUS_VICTORY', 'VICTORY_STRATEGY_MILITARY_VICTORY',
+    'VICTORY_STRATEGY_DIPLOMATIC_VICTORY')
+  AND ListType IN (SELECT ListType FROM AiLists WHERE System = 'Strategies');
+
+-- Focus strategies: on while the pick is Science (or Culture) from the
+-- Renaissance era, since no list can be both strategy- and era-limited; same
+-- Forbidden layout; AGENTS.md "Focus strategies"
 INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 ('STRATEGY_ROSE_SCIENCE_FOCUS', 'KIND_VICTORY_STRATEGY'),
 ('STRATEGY_ROSE_CULTURE_FOCUS', 'KIND_VICTORY_STRATEGY');
 
-INSERT OR IGNORE INTO Strategies (StrategyType, NumConditionsNeeded)
-SELECT 'STRATEGY_ROSE_SCIENCE_FOCUS', NumConditionsNeeded FROM Strategies
-WHERE StrategyType = 'VICTORY_STRATEGY_SCIENCE_VICTORY';
-INSERT OR IGNORE INTO Strategies (StrategyType, NumConditionsNeeded)
-SELECT 'STRATEGY_ROSE_CULTURE_FOCUS', NumConditionsNeeded FROM Strategies
-WHERE StrategyType = 'VICTORY_STRATEGY_CULTURAL_VICTORY';
+INSERT OR IGNORE INTO Strategies (StrategyType, NumConditionsNeeded) VALUES
+('STRATEGY_ROSE_SCIENCE_FOCUS', 0),
+('STRATEGY_ROSE_CULTURE_FOCUS', 0);
 
 INSERT OR IGNORE INTO StrategyConditions
-    (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden, Disqualifier, Exclusive)
-SELECT 'STRATEGY_ROSE_SCIENCE_FOCUS', ConditionFunction, StringValue, ThresholdValue, Forbidden, Disqualifier, Exclusive
-FROM StrategyConditions
-WHERE StrategyType = 'VICTORY_STRATEGY_SCIENCE_VICTORY' AND Exclusive = 0;
-INSERT OR IGNORE INTO StrategyConditions
-    (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden, Disqualifier, Exclusive)
-SELECT 'STRATEGY_ROSE_CULTURE_FOCUS', ConditionFunction, StringValue, ThresholdValue, Forbidden, Disqualifier, Exclusive
-FROM StrategyConditions
-WHERE StrategyType = 'VICTORY_STRATEGY_CULTURAL_VICTORY' AND Exclusive = 0;
+    (StrategyType, ConditionFunction, Disqualifier) VALUES
+('STRATEGY_ROSE_SCIENCE_FOCUS', 'Is Not Major', 1),
+('STRATEGY_ROSE_CULTURE_FOCUS', 'Is Not Major', 1);
 
 INSERT OR IGNORE INTO StrategyConditions
     (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden) VALUES
-('STRATEGY_ROSE_SCIENCE_FOCUS', 'Call Lua Function', 'RoseForbidStrategyRenaissanceOnward', 0, 1),
-('STRATEGY_ROSE_CULTURE_FOCUS', 'Call Lua Function', 'RoseForbidStrategyRenaissanceOnward', 0, 1);
+('STRATEGY_ROSE_SCIENCE_FOCUS', 'Call Lua Function', 'RoseForbidStrategyScienceFocus', 0, 1),
+('STRATEGY_ROSE_CULTURE_FOCUS', 'Call Lua Function', 'RoseForbidStrategyCultureFocus', 0, 1);
 
--- Flat Earther agenda: the Science focus copy barred, as the base agenda list
--- bars Science Victory (a Strategies Value adds to the conditions needed);
+-- Flat Earther agenda: the Science focus barred, as the base agenda list bars
+-- Science Victory (a Strategies Value adds to the conditions needed);
 -- AGENTS.md "Focus strategies"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseFlatEartherFocus');
@@ -268,3 +300,12 @@ INSERT OR IGNORE INTO AiLists (ListType, AgendaType, System) VALUES
 ('RoseFlatEartherFocus', 'TRAIT_AGENDA_FLAT_EARTHER', 'Strategies');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseFlatEartherFocus', 'STRATEGY_ROSE_SCIENCE_FOCUS', 1, 5);
+
+-- Rapid Expansion (base): its conditions stay, and a Forbidden Lua check also
+-- ends it from the Renaissance era and at once in a war with a major (the base
+-- war condition is a counted row, so the engine's hold could keep it running);
+-- AGENTS.md "Rapid Expansion revamp"
+INSERT OR IGNORE INTO StrategyConditions
+    (StrategyType, ConditionFunction, StringValue, ThresholdValue, Forbidden)
+SELECT 'STRATEGY_RAPID_EXPANSION', 'Call Lua Function', 'RoseForbidStrategyRapidExpansion', 0, 1
+WHERE EXISTS (SELECT 1 FROM Strategies WHERE StrategyType = 'STRATEGY_RAPID_EXPANSION');

@@ -13,7 +13,44 @@
     <Criteria id="ROSE_AI_GOVERNOR_RULESETS">
       <RuleSetInUse>RULESET_EXPANSION_1,RULESET_EXPANSION_2</RuleSetInUse>
     </Criteria>
+    <!-- The host's City-State Starting Difficulty (core/setup/Rose_Setup_Options.sql); 0, Prince, matches none. -->
+    <Criteria id="ROSE_AI_CITY_STATE_EMPEROR">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_CITY_STATE_DIFFICULTY</ConfigurationId>
+        <Group>Game</Group>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+    <Criteria id="ROSE_AI_CITY_STATE_IMMORTAL">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_CITY_STATE_DIFFICULTY</ConfigurationId>
+        <Group>Game</Group>
+        <Value>2</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
+    <Criteria id="ROSE_AI_CITY_STATE_DEITY">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_CITY_STATE_DIFFICULTY</ConfigurationId>
+        <Group>Game</Group>
+        <Value>3</Value>
+      </ConfigurationValueMatches>
+    </Criteria>
   </ActionCriteria>
+
+  <FrontEndActions>
+    <UpdateDatabase id="ROSE_AI_SETUP">
+      <Properties>
+        <LoadOrder>600</LoadOrder>
+      </Properties>
+      <File>core/setup/Rose_Setup_Options.sql</File>
+    </UpdateDatabase>
+    <UpdateText id="ROSE_AI_SETUP_TEXT">
+      <Properties>
+        <LoadOrder>600</LoadOrder>
+      </Properties>
+      <File>core/setup/Rose_Setup_Text.xml</File>
+    </UpdateText>
+  </FrontEndActions>
 
   <InGameActions>
 
@@ -54,11 +91,42 @@
       <File Priority="1">core/choices/Rose_Governor_Signals.sql</File>
     </UpdateDatabase>
 
+    <!-- City-State Starting Difficulty: at most one of these loads; each sets its level, then the shared file applies it. -->
+    <UpdateDatabase id="ROSE_AI_CITY_STATE_EMPEROR" criteria="ROSE_AI_CITY_STATE_EMPEROR">
+      <Properties>
+        <LoadOrder>602</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_CityState_Emperor.sql</File>
+      <File Priority="1">core/setup/Rose_CityState_Start.sql</File>
+    </UpdateDatabase>
+    <UpdateDatabase id="ROSE_AI_CITY_STATE_IMMORTAL" criteria="ROSE_AI_CITY_STATE_IMMORTAL">
+      <Properties>
+        <LoadOrder>602</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_CityState_Immortal.sql</File>
+      <File Priority="1">core/setup/Rose_CityState_Start.sql</File>
+    </UpdateDatabase>
+    <UpdateDatabase id="ROSE_AI_CITY_STATE_DEITY" criteria="ROSE_AI_CITY_STATE_DEITY">
+      <Properties>
+        <LoadOrder>602</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_CityState_Deity.sql</File>
+      <File Priority="1">core/setup/Rose_CityState_Start.sql</File>
+    </UpdateDatabase>
+
+    <UpdateText id="ROSE_AI_SETUP_TEXT_INGAME">
+      <Properties>
+        <LoadOrder>600</LoadOrder>
+      </Properties>
+      <File>core/setup/Rose_Setup_Text.xml</File>
+    </UpdateText>
+
     <ImportFiles id="ROSE_AI_MODULES">
       <File>core/scripts/Rose_AI_Core.lua</File>
       <File>core/scripts/Rose_AI_Civics.lua</File>
       <File>core/scripts/Rose_AI_Choices.lua</File>
       <File>core/scripts/Rose_AI_Strategies.lua</File>
+      <File>core/scripts/Rose_AI_Victory.lua</File>
       <File>core/scripts/Rose_AI_Naval.lua</File>
       <File>core/scripts/Rose_AI_Nuclear.lua</File>
       <File>core/scripts/Rose_AI_Director.lua</File>
@@ -92,6 +160,12 @@
     <File>core/choices/Rose_Belief_Signals.sql</File>
     <File>core/choices/Rose_Policy_Signals.sql</File>
     <File>core/choices/Rose_Governor_Signals.sql</File>
+    <File>core/setup/Rose_Setup_Options.sql</File>
+    <File>core/setup/Rose_Setup_Text.xml</File>
+    <File>core/setup/Rose_CityState_Emperor.sql</File>
+    <File>core/setup/Rose_CityState_Immortal.sql</File>
+    <File>core/setup/Rose_CityState_Deity.sql</File>
+    <File>core/setup/Rose_CityState_Start.sql</File>
     <File>core/military/Rose_Operation_Roles.sql</File>
     <File>core/military/Operations.xml</File>
     <File>core/military/trees/Simple_Operation_Attack.xml</File>
@@ -107,6 +181,7 @@
     <File>core/scripts/Rose_AI_Civics.lua</File>
     <File>core/scripts/Rose_AI_Choices.lua</File>
     <File>core/scripts/Rose_AI_Strategies.lua</File>
+    <File>core/scripts/Rose_AI_Victory.lua</File>
     <File>core/scripts/Rose_AI_Naval.lua</File>
     <File>core/scripts/Rose_AI_Nuclear.lua</File>
     <File>core/scripts/Rose_AI_Director.lua</File>

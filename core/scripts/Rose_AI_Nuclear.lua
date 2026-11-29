@@ -264,7 +264,7 @@ local function FindNuclearTarget(pPlayer, tSince, iTurn, iRadius, iStrikeRange)
 			return nil, "no delivery unit";
 		end
 		if iHealthy == 0 then
-			return nil, "every delivery unit (" .. iDeliveryUnits .. ") below " .. iMinStrikeHealth .. "% health";
+			return nil, "every delivery unit (" .. iDeliveryUnits .. ") below " .. iMinStrikeHealth .. " percent health";
 		end
 		return nil, "only " .. iAircraft .. " WMD aircraft (needs " .. NUCLEAR_MIN_AIRCRAFT .. ")";
 	end

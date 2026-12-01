@@ -11,8 +11,10 @@
 -- set by rule), ROSE_VICTORY_CHECK_RELIGION (1 when the last scored check saw
 -- a founded religion, so founding one rechecks at once), ROSE_VICTORY_DROPPED
 -- ("KEY@turn;..." of picks dropped within the engine's restart hold, which a
--- scored check does not choose again), ROSE_ORIGINAL_CAPITAL ("x@y" of every
--- major's first capital, for the captured-capitals count).
+-- scored check does not choose again), ROSE_VICTORY_RELIGION_LOST (the
+-- player's religion once no city anywhere holds it as majority: the engine's
+-- Religion Destroyed disqualifier, which never lifts), ROSE_ORIGINAL_CAPITAL
+-- ("x@y" of every major's first capital, for the captured-capitals count).
 -- AGENTS.md "One victory strategy at a time".
 -- ============================================================================
 
@@ -31,6 +33,7 @@ local PICK = "ROSE_VICTORY_PICK";
 local CHECK_TURN = "ROSE_VICTORY_CHECK_TURN";
 local CHECK_RELIGION = "ROSE_VICTORY_CHECK_RELIGION";
 local DROPPED = "ROSE_VICTORY_DROPPED";
+local RELIGION_LOST = "ROSE_VICTORY_RELIGION_LOST";
 local ORIGINAL_CAPITAL = "ROSE_ORIGINAL_CAPITAL";
 local PICK_FIRST_ERA = "ERA_MEDIEVAL";       -- scored picks start here
 local FOCUS_FIRST_ERA = "ERA_RENAISSANCE";   -- the focus strategies start here
@@ -179,13 +182,52 @@ local function GetReligionShare(eReligion)
 		for _, pOther in ipairs(PlayerManager.GetAliveMajors()) do
 			for _, pCity in pOther:GetCities():Members() do
 				iCities = iCities + 1;
-				if pCity:GetReligion():GetMajorityReligion() == eReligion then
+				local pCityReligion = pCity:GetReligion();
+				if pCityReligion ~= nil and pCityReligion:GetMajorityReligion() == eReligion then
 					iFollowing = iFollowing + 1;
 				end
 			end
 		end
 		return iCities > 0 and iFollowing / iCities or 0;
 	end);
+end
+
+-- Every alive player (majors, city-states, free cities, barbarians), the list
+-- the engine's Religion Destroyed check walks; majors and city-states if
+-- PlayerManager.GetAlive is unreadable (printed once).
+local bAliveWarned = false;
+local function GetAlivePlayers()
+	local bOk, tAlive = pcall(function() return PlayerManager.GetAlive(); end);
+	if bOk and type(tAlive) == "table" then return tAlive; end
+	if not bAliveWarned then
+		bAliveWarned = true;
+		print("Rose AI: Victory pick PlayerManager.GetAlive unreadable; majors and city-states counted");
+	end
+	local tPlayers = {};
+	for _, pOther in ipairs(PlayerManager.GetAliveMajors()) do table.insert(tPlayers, pOther); end
+	for _, pOther in ipairs(PlayerManager.GetAliveMinors()) do table.insert(tPlayers, pOther); end
+	return tPlayers;
+end
+
+-- Records the player's religion as lost once no city of any alive player holds
+-- it as majority: the engine then disqualifies Religious for good (AGENTS.md
+-- "Religion Destroyed"), so Religious is no longer pursued. An unreadable count
+-- records nothing; a city with no religion object holds none.
+local function UpdateReligionLost(pPlayer, eReligion)
+	if eReligion == nil or pPlayer:GetProperty(RELIGION_LOST) == eReligion then return; end
+	local iHeld = Read("religion majority cities", function()
+		for _, pOther in ipairs(GetAlivePlayers()) do
+			for _, pCity in pOther:GetCities():Members() do
+				local pCityReligion = pCity:GetReligion();
+				if pCityReligion ~= nil and pCityReligion:GetMajorityReligion() == eReligion then return 1; end
+			end
+		end
+		return 0;
+	end);
+	if iHeld ~= 0 then return; end
+	pPlayer:SetProperty(RELIGION_LOST, eReligion);
+	print("Rose AI: Victory pick player " .. pPlayer:GetID() .. " turn " .. Game.GetCurrentGameTurn()
+		.. ": religion " .. eReligion .. " is the majority in no city; Religious can no longer be pursued");
 end
 
 -- One player's yields and counts; nil fields are unreadable.
@@ -281,12 +323,13 @@ local function ScorePosition(sKey, pPlayer, kOurs, tOthers, eReligion)
 	return 0;
 end
 
--- Whether the player can still win kVictory. Religious needs a founded religion,
--- or, for a religious leader, an open slot (Mvemba cannot found one).
+-- Whether the player can still win kVictory. Religious needs a founded religion
+-- that is not lost, or, for a religious leader, an open slot (Mvemba cannot
+-- found one).
 local function CanPursue(kVictory, iPlayerID, pPlayer, eReligion)
 	if not IsVictoryEnabled(kVictory) then return false; end
 	if kVictory.sKey == "RELIGIOUS" then
-		if eReligion ~= nil then return true; end
+		if eReligion ~= nil then return pPlayer:GetProperty(RELIGION_LOST) ~= eReligion; end
 		return PlayerHasLeaderTrait(iPlayerID, tReligiousTraits)
 			and not PlayerHasLeaderTrait(iPlayerID, tConvertTraits)
 			and ReligionSlotOpen() ~= false;
@@ -410,6 +453,7 @@ local function UpdateVictoryPick(iPlayerID)
 		ClearProperty(pPlayer, CHECK_TURN);
 		ClearProperty(pPlayer, CHECK_RELIGION);
 		ClearProperty(pPlayer, DROPPED);
+		-- RELIGION_LOST stays: the engine's disqualifier stays with the player.
 		return;
 	end
 	local iTurn = Game.GetCurrentGameTurn();
@@ -417,6 +461,7 @@ local function UpdateVictoryPick(iPlayerID)
 	local iFirst = GetEraIndex(PICK_FIRST_ERA);
 	local bScored = iEra ~= nil and iFirst ~= nil and iEra >= iFirst;
 	local eReligion = GetFoundedReligion(pPlayer);
+	UpdateReligionLost(pPlayer, eReligion);
 	local kReligious = tVictoryByKey.RELIGIOUS;
 	local bReligiousOpen = CanPursue(kReligious, iPlayerID, pPlayer, eReligion);
 

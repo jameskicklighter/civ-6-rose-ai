@@ -131,6 +131,7 @@
       <File>core/scripts/Rose_AI_Nuclear.lua</File>
       <File>core/scripts/Rose_AI_Director.lua</File>
       <File>core/scripts/Rose_AI_Diagnostics.lua</File>
+      <File>core/scripts/Rose_AI_Traders.lua</File>
     </ImportFiles>
 
     <AddUserInterfaces id="ROSE_AI_INGAME_BRIDGE">
@@ -186,6 +187,7 @@
     <File>core/scripts/Rose_AI_Nuclear.lua</File>
     <File>core/scripts/Rose_AI_Director.lua</File>
     <File>core/scripts/Rose_AI_Diagnostics.lua</File>
+    <File>core/scripts/Rose_AI_Traders.lua</File>
     <File>core/scripts/Rose_AI_InGame.lua</File>
     <File>core/scripts/Rose_AI_InGame.xml</File>
   </Files>

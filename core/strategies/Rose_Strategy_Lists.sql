@@ -62,8 +62,9 @@ INSERT OR REPLACE INTO AiFavoredItems
 ('RoseMilitaryRecoveryYields',       'YIELD_PRODUCTION',                     1,  25),
 ('RoseMilitaryRecoveryYields',       'YIELD_GOLD',                           1,  25);
 
--- Military Recovery: rebuild the army, suppress optional infrastructure (the
--- district and improvement cuts offset most of the Medieval-onward +100);
+-- Military Recovery: rebuild the army, suppress districts and wonders (the
+-- district cut offsets most of the Medieval-onward +100); improvements keep
+-- their weight, since Builders are cheap and feed the rebuild;
 -- AGENTS.md "STRATEGY_ROSE_MILITARY_RECOVERY"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseMilitaryRecoveryPseudoYields');
@@ -78,7 +79,6 @@ INSERT OR REPLACE INTO AiFavoredItems
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_NUMBER',     1,  10),
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_STANDING_ARMY_VALUE',      1,  20),
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_DISTRICT',                 1, -75),
-('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_IMPROVEMENT',              1, -75),
 ('RoseMilitaryRecoveryPseudoYields', 'PSEUDOYIELD_WONDER',                   1, -75);
 
 -- The lists below keep the order they always loaded in: the engine reads the

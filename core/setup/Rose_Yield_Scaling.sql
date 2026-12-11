@@ -5,10 +5,6 @@
 -- The game's five yield bonus modifiers now hold only for an AI at Prince (at or above Prince, not at
 -- or above King), so Prince keeps exactly the game's values. They are attached only to the major-civ
 -- trait; combat strength, experience and the free era boosts keep the game's values.
-INSERT INTO Requirements (RequirementId, RequirementType, Inverse)
-VALUES ('ROSE_REQUIRES_BELOW_DIFFICULTY_KING', 'REQUIREMENT_PLAYER_HANDICAP_AT_OR_ABOVE', 1);
-INSERT INTO RequirementArguments (RequirementId, Name, Value)
-VALUES ('ROSE_REQUIRES_BELOW_DIFFICULTY_KING', 'Handicap', 'DIFFICULTY_KING');
 INSERT INTO RequirementSets (RequirementSetId, RequirementSetType)
 VALUES ('ROSE_AI_DIFFICULTY_PRINCE_ONLY', 'REQUIREMENTSET_TEST_ALL');
 INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
@@ -27,10 +23,11 @@ INSERT INTO RoseYieldScaling (YieldType, Start, Step)
 VALUES ('YIELD_SCIENCE', 8, 4), ('YIELD_CULTURE', 8, 4), ('YIELD_FAITH', 8, 4),
        ('YIELD_PRODUCTION', 20, 3), ('YIELD_GOLD', 20, 3);
 
--- One modifier per yield, difficulty step and era; the steps and eras an AI has reached add up.
+-- One modifier per yield, difficulty and era, holding the whole percent for that difficulty and era:
+-- steps x (Start + Step x eras since the first).
 INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId)
 SELECT 'ROSE_AI_YIELD_' || y.YieldType || '_' || d.DifficultyType || '_' || e.EraType,
-       'MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_MODIFIER', 'ROSE_AI_' || d.DifficultyType || '_' || e.EraType
+       'MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_MODIFIER', 'ROSE_AI_AT_' || d.DifficultyType || '_IN_' || e.EraType
 FROM RoseYieldScaling y, RoseBonusDifficulties d, Eras e;
 
 INSERT INTO ModifierArguments (ModifierId, Name, Value)
@@ -39,7 +36,7 @@ FROM RoseYieldScaling y, RoseBonusDifficulties d, Eras e;
 
 INSERT INTO ModifierArguments (ModifierId, Name, Value)
 SELECT 'ROSE_AI_YIELD_' || y.YieldType || '_' || d.DifficultyType || '_' || e.EraType, 'Amount',
-       CASE WHEN e.ChronologyIndex = (SELECT MIN(ChronologyIndex) FROM Eras) THEN y.Start ELSE y.Step END
+       d.Level * (y.Start + y.Step * (SELECT COUNT(*) FROM Eras p WHERE p.ChronologyIndex < e.ChronologyIndex))
 FROM RoseYieldScaling y, RoseBonusDifficulties d, Eras e;
 
 INSERT INTO TraitModifiers (TraitType, ModifierId)

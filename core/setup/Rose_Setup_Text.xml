@@ -32,7 +32,7 @@
       <Text>AI City Bonus by Era</Text>
     </Replace>
     <Replace Tag="LOC_ROSE_AI_CITY_BONUS_DESCRIPTION" Language="en_US">
-      <Text>On: every city of an AI player on King and above gets +0.5 Food and +0.5 Production per difficulty step for each era of the game from the Classical era (steps: King 1, Emperor 2, Immortal 3, Deity 4), and +1 Amenity from the Medieval era, rising by 1 every other era after it (+2 from the Industrial era, +3 from the Atomic era).</Text>
+      <Text>On: every city of an AI player on King and above gets +0.5 Food and +0.5 Production per difficulty step for each era of the game from the Classical era (steps: King 1, Emperor 2, Immortal 3, Deity 4), and +1 Amenity from the Classical era, rising by 1 every other era after it (+2 from the Renaissance era, +3 from the Modern era, +4 from the Information era).</Text>
     </Replace>
     <Replace Tag="LOC_ROSE_AI_FREE_STRATEGICS_NAME" Language="en_US">
       <Text>AI Free Strategic Resources</Text>

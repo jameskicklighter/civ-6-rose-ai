@@ -1,8 +1,8 @@
 -- ============================================================================
 -- Rose AI InGame UI bridge: military strength, net Gold income, envoys, Trader
 -- details and dead policy slots for the gameplay scripts (ExposedMembers.RoseAI),
--- the policy-modifier audit behind the dead slots, the verbose era score and
--- strategic resource lines and the bridge relay that sends the decision readings to every machine. These
+-- the policy-modifier audit behind the dead slots, the verbose era score,
+-- strategic resource and Magnus hub lines and the bridge relay that sends the decision readings to every machine. These
 -- getters and GameEffects
 -- are unavailable in the gameplay context. Hooks: Events.TurnBegin,
 -- LocalPlayerTurnBegin, LoadScreenClose, the civic/government/policy events and
@@ -517,6 +517,189 @@ local function ReportStrategicResources()
 	end
 end
 
+-- Magnus hub line (verbose only, print-only): per AI major, its governor titles,
+-- where Magnus and Pingala sit (established, or turns left in transit) and their
+-- promotions, its Government Plaza cities, its domestic trade routes, and the
+-- routes into Magnus's city and into a Plaza city with their origin Food and
+-- Production and the Food from modifiers alone (Surplus Logistics and the Plaza
+-- add theirs there). Printed when the text changes and every MAGNUS_REPORT_TURNS
+-- turns. Governors and city routes are UI-context reads; nothing prints without
+-- the Governors table. Unreadable modifier Food reads "?". AGENTS.md "Magnus hub
+-- line".
+local MAGNUS_REPORT_TURNS = 10;
+local MAGNUS_GOVERNOR = "GOVERNOR_THE_RESOURCE_MANAGER";
+local PINGALA_GOVERNOR = "GOVERNOR_THE_EDUCATOR";
+-- Built once: governor type -> { { Hash, Name } } in GovernorPromotionSets order,
+-- the Plaza district index (false without the row) and the yield indices.
+local tHubPromotions = nil;
+local iHubPlaza = nil;
+local iHubFood = nil;
+local iHubProduction = nil;
+local tMagnusHubText = {}; -- player ID -> the line without its turn, as last printed
+local bMagnusHubErrorPrinted = false;
+
+local function MagnusHubError(sError)
+	if bMagnusHubErrorPrinted then return; end
+	bMagnusHubErrorPrinted = true;
+	print("Rose_AI_InGame: Rose AI ERROR: Magnus hub read failed (" .. tostring(sError) .. ")");
+end
+
+local function BuildMagnusHubTables()
+	if tHubPromotions ~= nil then return; end
+	local tPromotions = { [MAGNUS_GOVERNOR] = {}, [PINGALA_GOVERNOR] = {} };
+	for row in GameInfo.GovernorPromotionSets() do
+		local tList = tPromotions[row.GovernorType];
+		if tList ~= nil then
+			local sName = string.gsub(row.GovernorPromotion, "^GOVERNOR_PROMOTION_", "");
+			sName = string.gsub(sName, "^RESOURCE_MANAGER_", "");
+			sName = string.gsub(sName, "^EDUCATOR_", "");
+			table.insert(tList, { Hash = DB.MakeHash(row.GovernorPromotion), Name = sName });
+		end
+	end
+	local kPlaza = GameInfo.Districts["DISTRICT_GOVERNMENT"];
+	iHubPlaza = kPlaza ~= nil and kPlaza.Index or false;
+	iHubFood = GameInfo.Yields["YIELD_FOOD"].Index;
+	iHubProduction = GameInfo.Yields["YIELD_PRODUCTION"].Index;
+	tHubPromotions = tPromotions;
+end
+
+-- At most one decimal, without a trailing ".0".
+local function FormatHubAmount(n)
+	local s = string.gsub(string.format("%.1f", n), "%.0$", "");
+	if s == "-0" then return "0"; end
+	return s;
+end
+
+-- The raw name key without LOC_CITY_NAME_ (as Game_TradeManager.csv has it),
+-- spaces as "_" and no "%" (the engine print reads it as a format string).
+local function HubCityName(pCity)
+	local s = string.gsub(tostring(pCity:GetName()), "^LOC_CITY_NAME_", "");
+	s = string.gsub(s, "%%", "");
+	return (string.gsub(s, "%s", "_"));
+end
+
+-- "<city> established|transit N promos <list>", "unassigned promos <list>" or
+-- "none promos -", and the assigned city's ID (nil when none).
+local function DescribeHubGovernor(pGovernor, sType)
+	if pGovernor == nil then return "none promos -", nil; end
+	local tNames = {};
+	for _, kPromotion in ipairs(tHubPromotions[sType]) do
+		if pGovernor:HasPromotion(kPromotion.Hash) then table.insert(tNames, kPromotion.Name); end
+	end
+	local sPromotions = #tNames > 0 and table.concat(tNames, ",") or "-";
+	local pCity = pGovernor:GetAssignedCity();
+	if pCity == nil then return "unassigned promos " .. sPromotions, nil; end
+	local sState = "established";
+	if not pGovernor:IsEstablished() then
+		sState = "transit " .. (pGovernor:GetTurnsToEstablish() - pGovernor:GetTurnsOnSite());
+	end
+	return HubCityName(pCity) .. " " .. sState .. " promos " .. sPromotions, pCity:GetID();
+end
+
+local function HubRoutePart(sLabel, kHub)
+	return "into " .. sLabel .. " " .. kHub.Count .. " food " .. FormatHubAmount(kHub.Food)
+		.. " prod " .. FormatHubAmount(kHub.Production)
+		.. " modfood " .. (kHub.ModifierFood ~= nil and FormatHubAmount(kHub.ModifierFood) or "?");
+end
+
+local function ReadMagnusHub(pPlayer)
+	local iPlayerID = pPlayer:GetID();
+	local pGovernors = pPlayer:GetGovernors();
+	-- GetGovernorList answers (has governors, list), as Firaxis' GovernorSupport.lua reads it.
+	local _, tGovernorList = pGovernors:GetGovernorList();
+	local tByType = {};
+	for _, pGovernor in ipairs(tGovernorList or {}) do
+		local kGovernor = GameInfo.Governors[pGovernor:GetType()];
+		if kGovernor ~= nil then tByType[kGovernor.GovernorType] = pGovernor; end
+	end
+	local sMagnus, iMagnusCity = DescribeHubGovernor(tByType[MAGNUS_GOVERNOR], MAGNUS_GOVERNOR);
+	local sPingala = DescribeHubGovernor(tByType[PINGALA_GOVERNOR], PINGALA_GOVERNOR);
+
+	local tCities = {};
+	local tPlazaNames = {};
+	local tPlazaCities = {};
+	for _, pCity in pPlayer:GetCities():Members() do
+		table.insert(tCities, pCity);
+		if iHubPlaza and pCity:GetDistricts():HasDistrict(iHubPlaza, true) then
+			table.insert(tPlazaNames, HubCityName(pCity));
+			tPlazaCities[pCity:GetID()] = true;
+		end
+	end
+
+	local iDomestic = 0;
+	local kIntoMagnus = { Count = 0, Food = 0, Production = 0, ModifierFood = 0 };
+	local kIntoPlaza = { Count = 0, Food = 0, Production = 0, ModifierFood = 0 };
+	for _, pCity in ipairs(tCities) do
+		for _, kRoute in ipairs(pCity:GetTrade():GetOutgoingRoutes() or {}) do
+			if kRoute.DestinationCityPlayer == iPlayerID then
+				iDomestic = iDomestic + 1;
+				local iDestination = kRoute.DestinationCityID;
+				local bMagnus = iMagnusCity ~= nil and iDestination == iMagnusCity;
+				local bPlaza = tPlazaCities[iDestination] == true;
+				if bMagnus or bPlaza then
+					local nFood, nProduction = 0, 0;
+					for _, kYield in pairs(kRoute.OriginYields or {}) do
+						if kYield.YieldIndex == iHubFood then nFood = nFood + (tonumber(kYield.Amount) or 0); end
+						if kYield.YieldIndex == iHubProduction then
+							nProduction = nProduction + (tonumber(kYield.Amount) or 0);
+						end
+					end
+					-- A 1-based array by yield index + 1, as Firaxis' TradeSupport.lua reads it.
+					local bOk, vYields = pcall(function()
+						return Game.GetTradeManager():CalculateOriginYieldsFromModifiers(iPlayerID, pCity:GetID(),
+							iPlayerID, iDestination);
+					end);
+					local nModifierFood = nil;
+					if bOk and type(vYields) == "table" then
+						nModifierFood = tonumber(vYields[iHubFood + 1]) or 0;
+					else
+						MagnusHubError("modifier yields: " .. tostring(vYields));
+					end
+					local tHubs = {};
+					if bMagnus then table.insert(tHubs, kIntoMagnus); end
+					if bPlaza then table.insert(tHubs, kIntoPlaza); end
+					for _, kHub in ipairs(tHubs) do
+						kHub.Count = kHub.Count + 1;
+						kHub.Food = kHub.Food + nFood;
+						kHub.Production = kHub.Production + nProduction;
+						if kHub.ModifierFood ~= nil and nModifierFood ~= nil then
+							kHub.ModifierFood = kHub.ModifierFood + nModifierFood;
+						else
+							kHub.ModifierFood = nil;
+						end
+					end
+				end
+			end
+		end
+	end
+	return "titles " .. pGovernors:GetGovernorPointsSpent() .. "/" .. pGovernors:GetGovernorPoints()
+		.. "; magnus " .. sMagnus .. "; pingala " .. sPingala
+		.. "; plaza " .. (#tPlazaNames > 0 and table.concat(tPlazaNames, ",") or "none")
+		.. "; domestic routes " .. iDomestic
+		.. "; " .. HubRoutePart("magnus", kIntoMagnus) .. "; " .. HubRoutePart("plaza", kIntoPlaza);
+end
+
+local function ReportMagnusHub()
+	local bOk, sError = pcall(function()
+		if GameInfo.Governors == nil or GameInfo.GovernorPromotionSets == nil then return; end
+		BuildMagnusHubTables();
+		local iTurn = Game.GetCurrentGameTurn();
+		local bInterval = iTurn % MAGNUS_REPORT_TURNS == 0;
+		for _, pPlayer in ipairs(PlayerManager.GetAliveMajors()) do
+			if not pPlayer:IsHuman() then
+				local iPlayerID = pPlayer:GetID();
+				local sText = ReadMagnusHub(pPlayer);
+				if bInterval or sText ~= tMagnusHubText[iPlayerID] then
+					tMagnusHubText[iPlayerID] = sText;
+					print("Rose_AI_InGame: Rose AI: Magnus hub turn " .. iTurn
+						.. " player " .. iPlayerID .. ": " .. sText);
+				end
+			end
+		end
+	end);
+	if not bOk then MagnusHubError(sError); end
+end
+
 -- tOnly: set of player IDs to audit, or nil for every AI major.
 local function AuditPolicyModifiers(tOnly)
 	BuildAuditTables();
@@ -916,6 +1099,7 @@ Events.TurnBegin.Add(function()
 	if ROSE_VERBOSE_LOGS then
 		ReportEraScores();
 		ReportStrategicResources();
+		ReportMagnusHub();
 	end
 end);
 

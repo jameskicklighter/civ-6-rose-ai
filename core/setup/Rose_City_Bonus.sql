@@ -32,13 +32,13 @@ INSERT INTO TraitModifiers (TraitType, ModifierId)
 SELECT 'TRAIT_LEADER_MAJOR_CIV', 'ROSE_AI_CITY_' || y.YieldType || '_' || d.DifficultyType || '_' || e.EraType
 FROM RoseCityBonusYields y, RoseBonusDifficulties d, RoseCityBonusEras e;
 
--- Amenities: 1 per city in the Medieval era, rising by 1 every other era (2 from the Industrial era,
--- 3 from the Atomic, 4 from the Future), the same at every difficulty from King.
+-- Amenities: 1 per city from the Classical era, rising by 1 every other era (2 from the Renaissance era,
+-- 3 from the Modern, 4 from the Information), the same at every difficulty from King.
 CREATE TABLE RoseCityAmenityEras (EraType TEXT NOT NULL PRIMARY KEY, Amount INTEGER NOT NULL);
 INSERT INTO RoseCityAmenityEras (EraType, Amount)
 SELECT e.EraType, (SELECT COUNT(*) FROM Eras p WHERE p.ChronologyIndex < e.ChronologyIndex
-                   AND p.ChronologyIndex >= (SELECT ChronologyIndex FROM Eras WHERE EraType = 'ERA_MEDIEVAL')) / 2 + 1
-FROM Eras e WHERE e.ChronologyIndex >= (SELECT ChronologyIndex FROM Eras WHERE EraType = 'ERA_MEDIEVAL');
+                   AND p.ChronologyIndex >= (SELECT ChronologyIndex FROM Eras WHERE EraType = 'ERA_CLASSICAL')) / 2 + 1
+FROM Eras e WHERE e.ChronologyIndex >= (SELECT ChronologyIndex FROM Eras WHERE EraType = 'ERA_CLASSICAL');
 
 INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId)
 SELECT 'ROSE_AI_CITY_AMENITY_' || d.DifficultyType || '_' || e.EraType, 'MODIFIER_PLAYER_CITIES_ADJUST_POLICY_AMENITY',

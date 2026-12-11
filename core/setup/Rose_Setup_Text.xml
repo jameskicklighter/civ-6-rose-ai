@@ -22,5 +22,35 @@
     <Replace Tag="LOC_ROSE_CITY_STATE_DIFFICULTY_DEITY_DESCRIPTION" Language="en_US">
       <Text>City-states start with the extra units of Deity and Ancient Walls.</Text>
     </Replace>
+    <Replace Tag="LOC_ROSE_AI_YIELD_SCALING_NAME" Language="en_US">
+      <Text>AI Yield Scaling</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_YIELD_SCALING_DESCRIPTION" Language="en_US">
+      <Text>Default: the game's own AI yield bonus, a flat percent per difficulty for the whole game. On: from King up, replaces it with a bonus that grows each era of the game; Prince and below keep the game's own. Science, Culture and Faith: +8% per difficulty step in the Ancient era and 4 more per step each era. Production and Gold: +20% per step in the Ancient era and 3 more per step each era. Steps: King 1, Emperor 2, Immortal 3, Deity 4. Each difficulty starts a little below the game's bonus and passes it in the middle of the game.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_CITY_BONUS_NAME" Language="en_US">
+      <Text>AI City Bonus by Era</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_CITY_BONUS_DESCRIPTION" Language="en_US">
+      <Text>On: every city of an AI player on King and above gets +0.5 Food and +0.5 Production per difficulty step for each era of the game from the Classical era (steps: King 1, Emperor 2, Immortal 3, Deity 4), and +1 Amenity from the Medieval era, rising by 1 every other era after it (+2 from the Industrial era, +3 from the Atomic era).</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_FREE_STRATEGICS_NAME" Language="en_US">
+      <Text>AI Free Strategic Resources</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_FREE_STRATEGICS_DESCRIPTION" Language="en_US">
+      <Text>AI players on King and above get 4 of each strategic resource per turn once they have the technology that reveals it.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_BONUS_DEFAULT" Language="en_US">
+      <Text>Default</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_BONUS_DEFAULT_DESCRIPTION" Language="en_US">
+      <Text>The game's own rules, unchanged.</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_BONUS_ON" Language="en_US">
+      <Text>On</Text>
+    </Replace>
+    <Replace Tag="LOC_ROSE_AI_BONUS_ON_DESCRIPTION" Language="en_US">
+      <Text>Turns this AI bonus on.</Text>
+    </Replace>
   </LocalizedText>
 </GameData>

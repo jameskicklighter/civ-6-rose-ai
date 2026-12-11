@@ -2,7 +2,7 @@
 <Mod id="a1b2c3d4-e5f6-4a01-b0de-f6a7b8c9d0e1" version="1">
   <Properties>
     <Name>[COLOR:ResScienceLabelCS]Rose AI Mod[ENDCOLOR]</Name>
-    <Description>AI Behaviour Tweaks - Economy-focused AI improvements for smarter district building and tech priorities.</Description>
+    <Description>AI Behaviour Tweaks - Economy-focused AI improvements for smarter district building and tech priorities. The optional AI bonus settings (yield scaling, city bonus, free strategic resources) are not meant to be combined with Late Game AI.</Description>
     <Teaser>Smarter AI economy decisions.</Teaser>
     <SupportsMultiplayer>1</SupportsMultiplayer>
     <Authors>Rose</Authors>
@@ -34,6 +34,31 @@
         <Group>Game</Group>
         <Value>3</Value>
       </ConfigurationValueMatches>
+    </Criteria>
+    <!-- AI bonus options (core/setup/Rose_Setup_Options.sql): On, and a ruleset the option works in. -->
+    <Criteria id="ROSE_AI_YIELD_SCALING">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_AI_YIELD_SCALING</ConfigurationId>
+        <Group>Game</Group>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+      <RuleSetInUse>RULESET_EXPANSION_1,RULESET_EXPANSION_2</RuleSetInUse>
+    </Criteria>
+    <Criteria id="ROSE_AI_CITY_BONUS">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_AI_CITY_BONUS</ConfigurationId>
+        <Group>Game</Group>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+      <RuleSetInUse>RULESET_EXPANSION_1,RULESET_EXPANSION_2</RuleSetInUse>
+    </Criteria>
+    <Criteria id="ROSE_AI_FREE_STRATEGICS">
+      <ConfigurationValueMatches>
+        <ConfigurationId>ROSE_AI_FREE_STRATEGICS</ConfigurationId>
+        <Group>Game</Group>
+        <Value>1</Value>
+      </ConfigurationValueMatches>
+      <RuleSetInUse>RULESET_EXPANSION_2</RuleSetInUse>
     </Criteria>
   </ActionCriteria>
 
@@ -114,6 +139,29 @@
       <File Priority="1">core/setup/Rose_CityState_Start.sql</File>
     </UpdateDatabase>
 
+    <!-- AI bonus options: each loads the shared requirements, then its own file. -->
+    <UpdateDatabase id="ROSE_AI_YIELD_SCALING" criteria="ROSE_AI_YIELD_SCALING">
+      <Properties>
+        <LoadOrder>603</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_Bonus_Requirements.sql</File>
+      <File Priority="1">core/setup/Rose_Yield_Scaling.sql</File>
+    </UpdateDatabase>
+    <UpdateDatabase id="ROSE_AI_CITY_BONUS" criteria="ROSE_AI_CITY_BONUS">
+      <Properties>
+        <LoadOrder>603</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_Bonus_Requirements.sql</File>
+      <File Priority="1">core/setup/Rose_City_Bonus.sql</File>
+    </UpdateDatabase>
+    <UpdateDatabase id="ROSE_AI_FREE_STRATEGICS" criteria="ROSE_AI_FREE_STRATEGICS">
+      <Properties>
+        <LoadOrder>603</LoadOrder>
+      </Properties>
+      <File Priority="2">core/setup/Rose_Bonus_Requirements.sql</File>
+      <File Priority="1">core/setup/Rose_Free_Strategics.sql</File>
+    </UpdateDatabase>
+
     <UpdateText id="ROSE_AI_SETUP_TEXT_INGAME">
       <Properties>
         <LoadOrder>600</LoadOrder>
@@ -167,6 +215,10 @@
     <File>core/setup/Rose_CityState_Immortal.sql</File>
     <File>core/setup/Rose_CityState_Deity.sql</File>
     <File>core/setup/Rose_CityState_Start.sql</File>
+    <File>core/setup/Rose_Bonus_Requirements.sql</File>
+    <File>core/setup/Rose_Yield_Scaling.sql</File>
+    <File>core/setup/Rose_City_Bonus.sql</File>
+    <File>core/setup/Rose_Free_Strategics.sql</File>
     <File>core/military/Rose_Operation_Roles.sql</File>
     <File>core/military/Operations.xml</File>
     <File>core/military/trees/Simple_Operation_Attack.xml</File>

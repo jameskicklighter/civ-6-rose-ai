@@ -14,7 +14,9 @@
 -- or moved into that city once it is built; AGENTS.md "Magnus trade hub signals"
 -- Pingala next: flat Science and Culture on his base ability and his two
 -- citizen promotions, Connoisseur's above Researcher's so Culture comes
--- first; flat, so his native per-city scores still choose where he goes;
+-- first; flat, so his native per-city scores still choose where he goes,
+-- except the negative PLAZA rows: the Plaza's own title goes to him on the
+-- turn it is built, and in the Plaza city he would block Magnus for good;
 -- AGENTS.md "Pingala signals"
 -- Both the owner and the subject set contradict themselves, so none applies in play.
 WITH Signals (Suffix, SourceType, Amount, YieldType, GateType) AS (VALUES
@@ -28,6 +30,8 @@ WITH Signals (Suffix, SourceType, Amount, YieldType, GateType) AS (VALUES
 ('_PLAZA_PRODUCTION', 'GOVERNOR_PROMOTION_RESOURCE_MANAGER_SURPLUS_LOGISTICS',  6, 'YIELD_PRODUCTION', 'GOV_PLAZA'),
 ('_SCIENCE',          'GOVERNOR_PROMOTION_EDUCATOR_LIBRARIAN',                 10, 'YIELD_SCIENCE',    'ALWAYS'),
 ('_CULTURE',          'GOVERNOR_PROMOTION_EDUCATOR_LIBRARIAN',                 10, 'YIELD_CULTURE',    'ALWAYS'),
+('_PLAZA_SCIENCE',    'GOVERNOR_PROMOTION_EDUCATOR_LIBRARIAN',                -20, 'YIELD_SCIENCE',    'GOV_PLAZA'),
+('_PLAZA_CULTURE',    'GOVERNOR_PROMOTION_EDUCATOR_LIBRARIAN',                -20, 'YIELD_CULTURE',    'GOV_PLAZA'),
 ('',                  'GOVERNOR_PROMOTION_EDUCATOR_CONNOISSEUR',               10, 'YIELD_CULTURE',    'ALWAYS'),
 ('',                  'GOVERNOR_PROMOTION_EDUCATOR_RESEARCHER',                 4, 'YIELD_SCIENCE',    'ALWAYS')
 )

@@ -11,7 +11,8 @@ DELETE FROM AiFavoredItems
 WHERE ListType = 'ClassicalDistricts'
   AND Item IN ('DISTRICT_CAMPUS', 'DISTRICT_THEATER');
 
--- Classical: Commercial Hub; AGENTS.md "Commercial Hub district favored"
+-- Classical: Commercial Hub and Harbor (a Harbor favor only counts in cities that can place one);
+-- AGENTS.md "Commercial Hub district favored"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseClassicalDistricts');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
@@ -19,9 +20,10 @@ INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 ('STRATEGY_ROSE_CLASSICAL_ERA',    'RoseClassicalDistricts');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseClassicalDistricts',  'DISTRICT_COMMERCIAL_HUB',  1);
+('RoseClassicalDistricts',  'DISTRICT_COMMERCIAL_HUB',  1),
+('RoseClassicalDistricts',  'DISTRICT_HARBOR',          1);
 
--- Medieval: Commercial Hub; AGENTS.md "Commercial Hub district favored"
+-- Medieval: Commercial Hub and Harbor; AGENTS.md "Commercial Hub district favored"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
 ('RoseMedievalDistricts');
 INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
@@ -29,7 +31,19 @@ INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
 INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
 ('STRATEGY_ROSE_MEDIEVAL_ERA',     'RoseMedievalDistricts');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseMedievalDistricts',   'DISTRICT_COMMERCIAL_HUB',  1);
+('RoseMedievalDistricts',   'DISTRICT_COMMERCIAL_HUB',  1),
+('RoseMedievalDistricts',   'DISTRICT_HARBOR',          1);
+
+-- Renaissance: Commercial Hub and Harbor; AGENTS.md "Commercial Hub district favored"
+INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
+('RoseRenaissanceDistricts');
+INSERT OR IGNORE INTO AiLists (ListType, System) VALUES
+('RoseRenaissanceDistricts',  'Districts');
+INSERT OR IGNORE INTO Strategy_Priorities (StrategyType, ListType) VALUES
+('STRATEGY_ROSE_RENAISSANCE_ERA',  'RoseRenaissanceDistricts');
+INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
+('RoseRenaissanceDistricts', 'DISTRICT_COMMERCIAL_HUB',  1),
+('RoseRenaissanceDistricts', 'DISTRICT_HARBOR',          1);
 
 -- Medieval onward: Industrial Zone; AGENTS.md "Industrial Zone favored"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES

@@ -2,10 +2,10 @@
 -- Rose AI InGame UI bridge: military strength, net Gold income, envoys, Trader
 -- details and dead policy slots for the gameplay scripts (ExposedMembers.RoseAI),
 -- the policy-modifier audit behind the dead slots, the verbose era score,
--- strategic resource and Magnus hub lines and the bridge relay that sends the decision readings to every machine. These
+-- strategic resource, Magnus hub, purchase and levy lines and the bridge relay that sends the decision readings to every machine. These
 -- getters and GameEffects
 -- are unavailable in the gameplay context. Hooks: Events.TurnBegin,
--- LocalPlayerTurnBegin, LoadScreenClose, the civic/government/policy events and
+-- LocalPlayerTurnBegin, LoadScreenClose, CityMadePurchase, PlayerTurnActivated, the civic/government/policy events and
 -- GameCoreEventPublishComplete; no saved state. AGENTS.md "Rose_AI_InGame.lua /
 -- Rose_AI_InGame.xml".
 -- ============================================================================
@@ -700,6 +700,117 @@ local function ReportMagnusHub()
 	if not bOk then MagnusHubError(sError); end
 end
 
+-- Purchase line (verbose only, print-only): every unit, building or district a
+-- major buys, with its Gold and Faith balances and their change since the last
+-- reading of that player (its turn start or its previous purchase), and the
+-- currency when only one balance fell. Purchases published in one batch share the first
+-- one's change, so the later ones read "unclear". The raw event numbers are
+-- printed too, as the meaning of the object number is not documented. AGENTS.md
+-- "Purchase and levy lines".
+local tPurchaseBalance = {}; -- player ID -> { Gold, Faith }, as last read
+local tPurchaseLevyErrors = {};
+
+local function PurchaseLevyError(sWhat, sError)
+	if tPurchaseLevyErrors[sWhat] then return; end
+	tPurchaseLevyErrors[sWhat] = true;
+	print("Rose_AI_InGame: Rose AI ERROR: " .. sWhat .. " failed (" .. tostring(sError) .. ")");
+end
+
+local function ReadBalances(pPlayer)
+	return { Gold = pPlayer:GetTreasury():GetGoldBalance(), Faith = pPlayer:GetReligion():GetFaithBalance() };
+end
+
+local function StorePurchaseBalance(iPlayerID)
+	local bOk, sError = pcall(function()
+		local pPlayer = Players[iPlayerID];
+		if pPlayer == nil or not pPlayer:IsMajor() then return; end
+		tPurchaseBalance[iPlayerID] = ReadBalances(pPlayer);
+	end);
+	if not bOk then PurchaseLevyError("Purchase balance read", sError); end
+end
+
+-- The bought item's type name, or "?" when the event's numbers match no table row.
+local function PurchaseItemName(iType, iObject)
+	if EventSubTypes == nil then return "?"; end
+	for _, kTable in ipairs({ { "UNIT", GameInfo.Units, "UnitType" },
+		{ "BUILDING", GameInfo.Buildings, "BuildingType" }, { "DISTRICT", GameInfo.Districts, "DistrictType" } }) do
+		if EventSubTypes[kTable[1]] ~= nil and iType == EventSubTypes[kTable[1]] then
+			local kRow = kTable[2] ~= nil and kTable[2][iObject] or nil;
+			return kRow ~= nil and kRow[kTable[3]] or "?";
+		end
+	end
+	return "?";
+end
+
+local function ReportPurchase(iPlayerID, iCityID, iX, iY, iType, iObject)
+	local bOk, sError = pcall(function()
+		if EventSubTypes ~= nil and EventSubTypes.PLOT ~= nil and iType == EventSubTypes.PLOT then
+			StorePurchaseBalance(iPlayerID);
+			return;
+		end
+		local pPlayer = Players[iPlayerID];
+		if pPlayer == nil or not pPlayer:IsMajor() then return; end
+		local tOld = tPurchaseBalance[iPlayerID];
+		local tNew = ReadBalances(pPlayer);
+		tPurchaseBalance[iPlayerID] = tNew;
+		local sPaid = "unclear";
+		local sGold, sFaith = "?", "?";
+		if tOld ~= nil then
+			local nGold, nFaith = tNew.Gold - tOld.Gold, tNew.Faith - tOld.Faith;
+			sGold, sFaith = string.format("%+.1f", nGold), string.format("%+.1f", nFaith);
+			if nFaith < 0 and nGold >= 0 then sPaid = "FAITH";
+			elseif nGold < 0 and nFaith >= 0 then sPaid = "GOLD"; end
+		end
+		print("Rose_AI_InGame: Rose AI: Purchase turn " .. Game.GetCurrentGameTurn() .. " player " .. iPlayerID
+			.. (pPlayer:IsHuman() and " (human)" or "") .. " city " .. tostring(iCityID)
+			.. ": " .. PurchaseItemName(iType, iObject) .. " paid " .. sPaid
+			.. string.format("; gold %.1f (", tNew.Gold) .. sGold .. string.format(") faith %.1f (", tNew.Faith) .. sFaith
+			.. "); event type " .. tostring(iType) .. " object " .. tostring(iObject));
+	end);
+	if not bOk then PurchaseLevyError("Purchase read", sError); end
+end
+
+-- Levy line (verbose only, print-only): a city-state's army going to its
+-- suzerain, read each turn from the levy counter (-1 without a levy), with the
+-- suzerain's units that came from that city-state; and the levy's end. A load
+-- prints the running levies again. AGENTS.md "Purchase and levy lines".
+local tLevyHolder = {}; -- city-state player ID -> suzerain ID while levied, as last printed
+
+local function ReportLevies()
+	local bOk, sError = pcall(function()
+		local iTurn = Game.GetCurrentGameTurn();
+		for _, pMinor in ipairs(PlayerManager.GetAliveMinors()) do
+			local iMinorID = pMinor:GetID();
+			local pInfluence = pMinor:GetInfluence();
+			local iHolder, iCounter = nil, nil;
+			if pInfluence ~= nil and pInfluence:CanReceiveInfluence() then
+				iCounter = pInfluence:GetLevyTurnCounter();
+				if iCounter >= 0 then iHolder = pInfluence:GetSuzerain(); end
+			end
+			if iHolder ~= tLevyHolder[iMinorID] then
+				if tLevyHolder[iMinorID] ~= nil then
+					print("Rose_AI_InGame: Rose AI: Levy ended turn " .. iTurn .. " city-state " .. iMinorID
+						.. " player " .. tLevyHolder[iMinorID]);
+				end
+				tLevyHolder[iMinorID] = iHolder;
+				if iHolder ~= nil then
+					local pHolder = Players[iHolder];
+					local nUnits = 0;
+					if pHolder ~= nil then
+						for _, pUnit in pHolder:GetUnits():Members() do
+							if pUnit:GetOriginalOwner() == iMinorID then nUnits = nUnits + 1; end
+						end
+					end
+					print("Rose_AI_InGame: Rose AI: Levy turn " .. iTurn .. " city-state " .. iMinorID
+						.. " player " .. iHolder .. ((pHolder ~= nil and pHolder:IsHuman()) and " (human)" or "")
+						.. " units " .. nUnits .. " counter " .. iCounter .. "/" .. pInfluence:GetLevyTurnLimit());
+				end
+			end
+		end
+	end);
+	if not bOk then PurchaseLevyError("Levy read", sError); end
+end
+
 -- tOnly: set of player IDs to audit, or nil for every AI major.
 local function AuditPolicyModifiers(tOnly)
 	BuildAuditTables();
@@ -1100,6 +1211,7 @@ Events.TurnBegin.Add(function()
 		ReportEraScores();
 		ReportStrategicResources();
 		ReportMagnusHub();
+		ReportLevies();
 	end
 end);
 
@@ -1115,6 +1227,16 @@ for _, sEvent in ipairs({ "CivicCompleted", "GovernmentChanged",
 	end);
 	if not bOk then
 		print("Rose_AI_InGame: Rose AI ERROR: Policy audit hook " .. sEvent .. ": " .. tostring(sError));
+	end
+end
+
+if ROSE_VERBOSE_LOGS then
+	for sEvent, fHandler in pairs({ CityMadePurchase = ReportPurchase, PlayerTurnActivated = StorePurchaseBalance }) do
+		if Events[sEvent] ~= nil then
+			Events[sEvent].Add(fHandler);
+		else
+			print("Rose_AI_InGame: Rose AI ERROR: Purchase line hook " .. sEvent .. " is missing");
+		end
 	end
 end
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rose AI: policy and government entries of the inactive choice-signal
+-- Rose AI: policy, government and Government Plaza entries of the inactive choice-signal
 -- registry (Rose_Belief_Signals.sql), then every registered signal's
 -- requirements, modifier and attachment. The AI choice scorer reads only
 -- SubjectRequirementSetId and only its registered requirement types; the
@@ -285,3 +285,64 @@ INSERT INTO GovernmentModifiers (GovernmentType, ModifierId)
 SELECT SourceType, BiasId FROM RoseChoiceBiases WHERE SourceKind = 'GOVERNMENT';
 INSERT INTO BeliefModifiers (BeliefType, ModifierId)
 SELECT SourceType, BiasId FROM RoseChoiceBiases WHERE SourceKind = 'BELIEF';
+
+-- Government Plaza and its tier 1 and 2 buildings: the same flat Food and
+-- Production on every building of a tier, so the district and the buildings
+-- come earlier and the leader and agenda favor lists, which double or halve a
+-- building's value after it is scored, decide within the tier. The Queen's
+-- Bibliotheque takes a tier 2 slot. Never active (the owner sets below); the
+-- scorer sees an empty subject set; AGENTS.md "Government Plaza signals"
+WITH Signals (Suffix, SourceKind, SourceType, Amount, YieldType) AS (VALUES
+('_FOOD',       'DISTRICT', 'DISTRICT_GOVERNMENT',         2, 'YIELD_FOOD'),
+('_PRODUCTION', 'DISTRICT', 'DISTRICT_GOVERNMENT',         2, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_TALL',           5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_TALL',           5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_WIDE',           5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_WIDE',           5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_CONQUEST',       5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_CONQUEST',       5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_CITYSTATES',     5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_CITYSTATES',     5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_SPIES',          5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_SPIES',          5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_GOV_FAITH',          5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_GOV_FAITH',          5, 'YIELD_PRODUCTION'),
+('_FOOD',       'BUILDING', 'BUILDING_QUEENS_BIBLIOTHEQUE', 5, 'YIELD_FOOD'),
+('_PRODUCTION', 'BUILDING', 'BUILDING_QUEENS_BIBLIOTHEQUE', 5, 'YIELD_PRODUCTION')
+)
+INSERT INTO RoseChoiceBiases (BiasId, SourceKind, SourceType, Amount, GateType, YieldType)
+SELECT 'ROSE_CHOICE_' || s.SourceType || s.Suffix, s.SourceKind, s.SourceType, s.Amount, 'ALWAYS', s.YieldType
+FROM Signals s
+WHERE (s.SourceKind = 'BUILDING' AND EXISTS (SELECT 1 FROM Buildings b WHERE b.BuildingType = s.SourceType))
+   OR (s.SourceKind = 'DISTRICT' AND EXISTS (SELECT 1 FROM Districts d WHERE d.DistrictType = s.SourceType));
+
+-- Owner sets: having and lacking Future Civic (TEST_ALL: nothing passes);
+-- AGENTS.md "Government Plaza signals"
+INSERT INTO RequirementSets (RequirementSetId, RequirementSetType)
+SELECT 'ROSE_CHOICE_OWNER_' || BiasId, 'REQUIREMENTSET_TEST_ALL'
+FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT');
+
+INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
+SELECT 'ROSE_CHOICE_OWNER_' || BiasId, 'ROSE_CHOICE_HAS_FUTURE_CIVIC'
+FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT')
+UNION ALL
+SELECT 'ROSE_CHOICE_OWNER_' || BiasId, 'ROSE_CHOICE_LACKS_FUTURE_CIVIC'
+FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT');
+
+-- One modifier per signal: a flat yield in the city, the only form the
+-- district chooser values (it scores with a city, never a district);
+-- AGENTS.md "Government Plaza signals"
+INSERT INTO Modifiers (ModifierId, ModifierType, OwnerRequirementSetId, SubjectRequirementSetId)
+SELECT BiasId, 'MODIFIER_SINGLE_CITY_ADJUST_YIELD_CHANGE',
+       'ROSE_CHOICE_OWNER_' || BiasId, 'ROSE_CHOICE_NEVER_ACTIVE'
+FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT');
+
+INSERT INTO ModifierArguments (ModifierId, Name, Value)
+SELECT BiasId, 'Amount', Amount FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT')
+UNION ALL
+SELECT BiasId, 'YieldType', YieldType FROM RoseChoiceBiases WHERE SourceKind IN ('BUILDING', 'DISTRICT');
+
+INSERT INTO BuildingModifiers (BuildingType, ModifierId)
+SELECT SourceType, BiasId FROM RoseChoiceBiases WHERE SourceKind = 'BUILDING';
+INSERT INTO DistrictModifiers (DistrictType, ModifierId)
+SELECT SourceType, BiasId FROM RoseChoiceBiases WHERE SourceKind = 'DISTRICT';

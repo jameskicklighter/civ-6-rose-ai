@@ -141,7 +141,7 @@ INSERT OR IGNORE INTO LeaderTraits (LeaderType, TraitType) VALUES
 ('LEADER_WU_ZETIAN',              'TRAIT_LEADER_ROSE_AVOID_EARLY_HOLY_SITES'),
 ('LEADER_T_ROOSEVELT_ROUGHRIDER', 'TRAIT_LEADER_ROSE_AVOID_EARLY_HOLY_SITES');
 
--- New trait: naval-biased leaders who should build Harbors; AGENTS.md "Naval bias trait created"
+-- New trait: naval-biased leaders, who favor the Harbor tech early; AGENTS.md "Naval bias trait created"
 INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 ('TRAIT_LEADER_ROSE_NAVAL_BIAS', 'KIND_TRAIT');
 

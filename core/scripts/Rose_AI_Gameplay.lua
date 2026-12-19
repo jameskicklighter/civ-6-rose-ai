@@ -3,7 +3,7 @@
 -- includes the modules (ImportFiles, shared through the one global RoseMod)
 -- and runs them from two hooks: PlayerTurnStarted (war and austerity latches,
 -- victory pick, civic research check, policy repair, civic grant, pantheon marker, verbose
--- pantheon watch) and PlayerTurnStartComplete (Trader rebase, nuclear strike,
+-- pantheon watch) and PlayerTurnStartComplete (city-state war plans, Trader rebase, nuclear strike,
 -- war director, verbose reports, naval superiority); the Trader diagnostic runs at both.
 -- RoseBridgeRelay stores the host's bridge readings, RoseVictoryRelay the
 -- victory pick's UI-only inputs. AGENTS.md
@@ -71,6 +71,7 @@ include("Rose_AI_Victory");
 include("Rose_AI_Naval");
 include("Rose_AI_Nuclear");
 include("Rose_AI_Director");
+include("Rose_AI_CityStates");
 include("Rose_AI_Diagnostics");
 include("Rose_AI_Traders");
 
@@ -87,6 +88,7 @@ local RunTraderDiagnostic = RoseMod.RunTraderDiagnostic;
 local UpdateTraderRebase = RoseMod.UpdateTraderRebase;
 local TryNuclearStrike = RoseMod.TryNuclearStrike;
 local TryWarDirector = RoseMod.TryWarDirector;
+local ClearStaleWarPlans = RoseMod.ClearStaleWarPlans;
 local UpdateCityStateOperations = RoseMod.UpdateCityStateOperations;
 local UpdateOperationProbe = RoseMod.UpdateOperationProbe;
 local UpdatePantheonWatch = RoseMod.UpdatePantheonWatch;
@@ -112,6 +114,7 @@ end
 -- Starting them inside PlayerTurnStarted can re-enter native AI initialization.
 function OnPlayerTurnStartComplete(iPlayerID)
 	RunTraderDiagnostic(iPlayerID, "PlayerTurnStartComplete");
+	Guard("City-state war plans", ClearStaleWarPlans, iPlayerID);
 	Guard("Trader rebase", UpdateTraderRebase, iPlayerID);
 	Guard("Nuclear strike", TryNuclearStrike, iPlayerID);
 	Guard("War director", TryWarDirector, iPlayerID);

@@ -38,7 +38,7 @@
       <Text>AI Free Strategic Resources</Text>
     </Replace>
     <Replace Tag="LOC_ROSE_AI_FREE_STRATEGICS_DESCRIPTION" Language="en_US">
-      <Text>AI players on King and above get 4 of each strategic resource per turn once they have the technology that reveals it.</Text>
+      <Text>AI players on King and above get 4 of each strategic resource except Horses and Iron per turn once they have the technology that reveals it.</Text>
     </Replace>
     <Replace Tag="LOC_ROSE_AI_BONUS_DEFAULT" Language="en_US">
       <Text>Default</Text>

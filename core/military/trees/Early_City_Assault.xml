@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-Early City Assault (unwalled cities, any era): base tree kept, two TreeData values tuned in place.
-Base node ids. AGENTS.md "Siege/Early City Assault tuning".
+Early City Assault (unwalled cities, any era): base tree kept, two TreeData values tuned in place
+and one added. Base node ids. AGENTS.md "Siege/Early City Assault tuning".
 -->
 <GameInfo>
 
@@ -16,6 +16,9 @@ Base node ids. AGENTS.md "Siege/Early City Assault tuning".
       <Where DefnId="0" NodeId="26" TreeName="Early City Assault" />
       <Set DefaultData="7" />
     </Update>
+    <!-- Recruit Units 11 (assembly): levying allowed; the base tree allows it only after the lock, where the engine
+         never levies. AGENTS.md "City-state levies in operations". -->
+    <Row DefnId="7" NodeId="11" TreeName="Early City Assault" DefaultData="true" />
   </TreeData>
 
 </GameInfo>

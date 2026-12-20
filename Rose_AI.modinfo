@@ -178,6 +178,7 @@
       <File>core/scripts/Rose_AI_Naval.lua</File>
       <File>core/scripts/Rose_AI_Nuclear.lua</File>
       <File>core/scripts/Rose_AI_Director.lua</File>
+      <File>core/scripts/Rose_AI_CityStates.lua</File>
       <File>core/scripts/Rose_AI_Diagnostics.lua</File>
       <File>core/scripts/Rose_AI_Traders.lua</File>
     </ImportFiles>
@@ -238,6 +239,7 @@
     <File>core/scripts/Rose_AI_Naval.lua</File>
     <File>core/scripts/Rose_AI_Nuclear.lua</File>
     <File>core/scripts/Rose_AI_Director.lua</File>
+    <File>core/scripts/Rose_AI_CityStates.lua</File>
     <File>core/scripts/Rose_AI_Diagnostics.lua</File>
     <File>core/scripts/Rose_AI_Traders.lua</File>
     <File>core/scripts/Rose_AI_InGame.lua</File>

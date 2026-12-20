@@ -146,27 +146,82 @@ INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
 ('RoseReligiousBuildings', 'BUILDING_STONEHENGE', 1);
 
--- Naval-bias leaders: Harbor always favored (England and Dido have their
--- unique district list instead); AGENTS.md "Naval bias trait created"
+-- Audience Chamber favored for every major; expansionists (the trait, or the
+-- random Expansionist agenda) favor the Ancestral Hall and disfavor the
+-- Chamber: the first list cancels its favor, the second disfavors it (a list
+-- holds an item once);
+-- AGENTS.md "Tier 1 government building by leader"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseNavalBiasDistricts');
+('RoseMajorCivChamberBuildings'),
+('RoseExpansionistHallBuildings'),
+('RoseExpansionistHallBuildings2'),
+('RoseExpansionistAgendaHallBuildings'),
+('RoseExpansionistAgendaHallBuildings2');
 INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
-('RoseNavalBiasDistricts', 'TRAIT_LEADER_ROSE_NAVAL_BIAS', 'Districts');
+('RoseMajorCivChamberBuildings',   'TRAIT_LEADER_MAJOR_CIV',    'Buildings'),
+('RoseExpansionistHallBuildings',  'TRAIT_LEADER_EXPANSIONIST', 'Buildings'),
+('RoseExpansionistHallBuildings2', 'TRAIT_LEADER_EXPANSIONIST', 'Buildings');
+INSERT OR IGNORE INTO AiLists (ListType, AgendaType, System) VALUES
+('RoseExpansionistAgendaHallBuildings',  'TRAIT_AGENDA_EXPANSIONIST', 'Buildings'),
+('RoseExpansionistAgendaHallBuildings2', 'TRAIT_AGENDA_EXPANSIONIST', 'Buildings');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseNavalBiasDistricts', 'DISTRICT_HARBOR', 1);
+('RoseMajorCivChamberBuildings',         'BUILDING_GOV_TALL', 1),
+('RoseExpansionistHallBuildings',        'BUILDING_GOV_TALL', 0),
+('RoseExpansionistHallBuildings',        'BUILDING_GOV_WIDE', 1),
+('RoseExpansionistHallBuildings2',       'BUILDING_GOV_TALL', 0),
+('RoseExpansionistAgendaHallBuildings',  'BUILDING_GOV_TALL', 0),
+('RoseExpansionistAgendaHallBuildings',  'BUILDING_GOV_WIDE', 1),
+('RoseExpansionistAgendaHallBuildings2', 'BUILDING_GOV_TALL', 0);
 
--- Naval-bias leaders and England (civilization trait, so every English
--- leader): Celestial Navigation, the tech of the Harbor and the Royal Navy
--- Dockyard, always favored; AGENTS.md "Celestial Navigation for naval AIs"
+-- Religious leaders: Grand Master's Chapel (land units bought with Faith)
+-- favored; AGENTS.md "Tier 2 government building by leader"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseNavalBiasTechs'),
-('RoseEnglandTechs');
+('RoseReligiousChapelBuildings');
 INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
-('RoseNavalBiasTechs', 'TRAIT_LEADER_ROSE_NAVAL_BIAS',           'Technologies'),
-('RoseEnglandTechs',   'TRAIT_CIVILIZATION_ROYAL_NAVY_DOCKYARD', 'Technologies');
+('RoseReligiousChapelBuildings', 'TRAIT_LEADER_RELIGIOUS_MAJOR_CIV', 'Buildings');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseNavalBiasTechs', 'TECH_CELESTIAL_NAVIGATION', 1),
-('RoseEnglandTechs',   'TECH_CELESTIAL_NAVIGATION', 1);
+('RoseReligiousChapelBuildings', 'BUILDING_GOV_FAITH', 1);
+
+-- Matthias Corvinus and Harald (Varangian), the levy leaders: Foreign Ministry
+-- favored and its two rivals disfavored. The second Harald list outweighs his
+-- religious Chapel favor (a list holds an item once);
+-- AGENTS.md "Tier 2 government building by leader"
+INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
+('RoseMatthiasLevyBuildings'),
+('RoseHaraldAltLevyBuildings'),
+('RoseHaraldAltLevyBuildings2');
+INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
+('RoseMatthiasLevyBuildings',   'TRAIT_LEADER_RAVEN_KING', 'Buildings'),
+('RoseHaraldAltLevyBuildings',  'TRAIT_LEADER_HARALD_ALT', 'Buildings'),
+('RoseHaraldAltLevyBuildings2', 'TRAIT_LEADER_HARALD_ALT', 'Buildings');
+INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
+('RoseMatthiasLevyBuildings',   'BUILDING_GOV_CITYSTATES', 1),
+('RoseMatthiasLevyBuildings',   'BUILDING_GOV_SPIES',      0),
+('RoseMatthiasLevyBuildings',   'BUILDING_GOV_FAITH',      0),
+('RoseHaraldAltLevyBuildings',  'BUILDING_GOV_CITYSTATES', 1),
+('RoseHaraldAltLevyBuildings',  'BUILDING_GOV_SPIES',      0),
+('RoseHaraldAltLevyBuildings',  'BUILDING_GOV_FAITH',      0),
+('RoseHaraldAltLevyBuildings2', 'BUILDING_GOV_FAITH',      0);
+
+-- Catherine (Black Queen) and Wu Zetian, the spy leaders: Intelligence Agency
+-- favored (Kristina's base list already favors her Queen's Bibliotheque);
+-- AGENTS.md "Tier 2 government building by leader"
+INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
+('RoseCatherineSpyBuildings'),
+('RoseWuZetianSpyBuildings');
+INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
+('RoseCatherineSpyBuildings', 'FLYING_SQUADRON_TRAIT',  'Buildings'),
+('RoseWuZetianSpyBuildings',  'TRAIT_LEADER_WU_ZETIAN', 'Buildings');
+INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
+('RoseCatherineSpyBuildings', 'BUILDING_GOV_SPIES', 1),
+('RoseWuZetianSpyBuildings',  'BUILDING_GOV_SPIES', 1);
+
+-- Wilhelmina's base Celestial Navigation favor removed: her start need not
+-- be on the sea, so the tech's push comes only from the Harbor opener's tech
+-- signal, which needs sea by the capital; AGENTS.md "Celestial Navigation
+-- for naval AIs"
+DELETE FROM AiFavoredItems
+WHERE ListType = 'WilhelminaTechs' AND Item = 'TECH_CELESTIAL_NAVIGATION';
 
 -- Original Harald: the engine's native Coastal Raid tactic (no tree node can
 -- issue it); the alternate Harald lacks the ability; AGENTS.md "Original Harald raid support"
@@ -202,12 +257,11 @@ INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseBasilWarDiplomacy',  'DIPLOACTION_DECLARE_HOLY_WAR',  1, 40);
 
--- The four aggressive-military lists below are emptied before they are filled.
+-- The three aggressive-military lists below are emptied before they are filled.
 DELETE FROM AiFavoredItems
 WHERE ListType IN (
     'RoseAggressiveMilitaryPseudoYields',
     'RoseAggressiveMilitaryDiplomacy',
-    'RoseAggressiveMilitaryBuildings',
     'RoseAggressiveMilitaryTechs'
 );
 
@@ -236,15 +290,6 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored, Value) VALUES
 ('RoseAggressiveMilitaryDiplomacy',    'DIPLOACTION_DECLARE_FORMAL_WAR',  1,   0),
 ('RoseAggressiveMilitaryDiplomacy',    'DIPLOACTION_DECLARE_SURPRISE_WAR', 1,  0),
 ('RoseAggressiveMilitaryDiplomacy',    'DIPLOACTION_USE_NUCLEAR_WEAPON',  1,   0);
-
--- Aggressive military: Grand Master's Chapel, so Faith can buy land units;
--- AGENTS.md "Aggressive military diplomacy and army"
-INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseAggressiveMilitaryBuildings');
-INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
-('RoseAggressiveMilitaryBuildings',    'TRAIT_LEADER_AGGRESSIVE_MILITARY', 'Buildings');
-INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseAggressiveMilitaryBuildings',    'BUILDING_GOV_FAITH',               1);
 
 -- Aggressive military: the techs to Uranium, devices, the Bomber and
 -- thermonuclear devices, with their Modern/Atomic prerequisites (a tech list

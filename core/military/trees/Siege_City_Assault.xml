@@ -98,7 +98,8 @@ AGENTS.md "Siege City Assault replacement (assembly limit)", "Siege/Early City A
     <!-- Limiter 7: Turns to Run 30 (unflagged limiters fail at about half), Fail at Limit ends the operation. -->
     <Row DefnId="0" NodeId="7" TreeName="Siege City Assault" DefaultData="30" />
     <Row DefnId="1" NodeId="7" TreeName="Siege City Assault" DefaultData="true" />
-    <!-- Assembly: contract and recruit limits 9 (base 10); stealing allowed only here (Recruit 12). -->
+    <!-- Assembly: contract and recruit limits 9 (base 10); stealing allowed only here (Recruit 12); levying allowed here,
+         since the engine never levies after the lock. AGENTS.md "City-state levies in operations". -->
     <Row DefnId="0" NodeId="11" TreeName="Siege City Assault" Tag="Initial recruits" />
     <Row DefnId="1" NodeId="11" TreeName="Siege City Assault" />
     <Row DefnId="2" NodeId="11" TreeName="Siege City Assault" DefaultData="9" />
@@ -107,6 +108,7 @@ AGENTS.md "Siege City Assault replacement (assembly limit)", "Siege/Early City A
     <Row DefnId="4" NodeId="12" TreeName="Siege City Assault" Tag="Present Value" />
     <Row DefnId="5" NodeId="12" TreeName="Siege City Assault" DefaultData="9" />
     <Row DefnId="6" NodeId="12" TreeName="Siege City Assault" DefaultData="true" />
+    <Row DefnId="7" NodeId="12" TreeName="Siege City Assault" DefaultData="true" />
     <Row DefnId="0" NodeId="13" TreeName="Siege City Assault" DefaultData="True" />
     <Row DefnId="1" NodeId="13" TreeName="Siege City Assault" DefaultData="False" />
     <Row DefnId="1" NodeId="14" TreeName="Siege City Assault" DefaultData="UNITTYPE_MELEE" />

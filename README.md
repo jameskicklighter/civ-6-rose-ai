@@ -60,6 +60,8 @@ While an AI has been at war with another major civilization for three turns, Ros
 - **Reach:** walled-city attacks reach 16 tiles when planned and 22 during a war, so wars reach the enemy's cities instead of nearby city-states.
 - **Army size:** aggressive military leaders keep a larger standing army in every era, at peace too. Other AIs build up when they go to war (At War above), and from the Industrial era every AI keeps a somewhat larger army. From the Renaissance, well-defended cities count as more worthwhile targets.
 - **City Defense:** at most three operations at once (five during Military Recovery), each with up to three combat units and no bombard units, so assaults keep their siege units. Defenders attack nearby enemies instead of only garrisoning.
+- **City-state levies:** an AI gathering an army for a planned attack on a city, walled or not, can levy the units of a city-state it is suzerain of. In the base game only City Defense levies.
+- **City-state war plans:** an AI stops planning new attacks on a city-state once its envoys there mean it would not declare war on it. An attack already being prepared runs its course. In the base game it can keep gathering armies against such a city-state for the rest of the game.
 - **Recruitment:** operation teams ask cities only for units they can train, so the AI no longer orders faith-only Warrior Monks.
 - **Barbarian camps:** an attack ends after about 10 turns of approach or 12 turns at the camp, and camp teams take no bombers.
 - **Settlers** go out one operation at a time, with a combat escort.
@@ -77,19 +79,21 @@ The base game's nuclear operation could not order or keep a delivery unit, so th
 ### Leaders
 
 - Curated science, cultural, religious, aggressive-military and low-religion leader groups; leaders who should not spend an early district slot on religion avoid Ancient-era Holy Sites and Stonehenge, while religious leaders favor Holy Sites up to the Medieval era, early Great Prophets and Stonehenge (both Saladin versions have their own tuning).
-- Harbors for selected naval leaders, native coastal raids for original Harald, cavalry and Holy War for Basil II, and expansionist settling for Victoria, Philip II and Peter the Great, more districts for Hammurabi, Nubia and Germany, and Theater Squares, Culture and Great Writer, Artist and Musician points for both Eleanors in every era.
-- Aggressive military leaders favor formal and surprise wars, value friendships less, and favor the Grand Master's Chapel (Faith purchases of land units).
+- Celestial Navigation (the Harbor tech) for selected naval leaders and England, native coastal raids for original Harald, cavalry and Holy War for Basil II, and expansionist settling for Victoria, Philip II and Peter the Great, more districts for Hammurabi, Nubia and Germany, and Theater Squares, Culture and Great Writer, Artist and Musician points for both Eleanors in every era.
+- Aggressive military leaders favor formal and surprise wars and value friendships less.
+- Government Plaza: expansionists (by trait or agenda) favor the Ancestral Hall over the Audience Chamber, and every other leader favors the Audience Chamber; religious leaders favor the Grand Master's Chapel (Faith purchases of land units), Catherine de Medici (Black Queen) and Wu Zetian the Intelligence Agency, Matthias Corvinus and Harald (Varangian) the Foreign Ministry, and Kristina keeps her Queen's Bibliotheque.
 - Preserves and Mysticism for Bull Moose Roosevelt and John Curtin, Preserves for the Maori, Canals for Qin Shi Huang (Mandate of Heaven), Entertainment Complexes for Scotland.
 
 ### Choice signals
 
-Some policy cards, beliefs and governments carry extra modifiers that the AI's choice scorer counts but that never take effect in play, so they steer picks without changing any real yield:
+Some policy cards, beliefs, governments and government buildings carry extra modifiers that the AI's choice scorer counts but that never take effect in play, so they steer picks without changing any real yield:
 
 - **Adjacency cards** (Natural Philosophy, Scripture, Aesthetics, Town Charters, Naval Infrastructure, Craftsmen, Five-Year Plan, Economic Union) score +5 of their yield per point of the matching district's adjacency in each city, up to 10 points.
 - **Follower beliefs** (Work Ethic, Jesuit Education, Choral Music, Feed the World, Zen Meditation, Religious Community) score a small yield per city with a Holy Site (Work Ethic: one with +3 adjacency or more).
 - Nine governments carry a small envoy signal, and Serfdom and Public Works a larger one, so the AI keeps its Builder charge card slotted.
+- **Government Plaza:** the Plaza scores +2 Food and +2 Production, and each tier 1 and tier 2 government building (the Queen's Bibliotheque included) +5 Food and +5 Production, so AIs build them sooner; within a tier the leader lists above still decide which one.
 
-The native effects of these cards, beliefs and governments are unchanged.
+The native effects of these cards, beliefs, governments and buildings are unchanged.
 
 ## Base-game fixes
 

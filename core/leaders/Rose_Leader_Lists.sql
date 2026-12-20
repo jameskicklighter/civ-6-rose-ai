@@ -216,18 +216,12 @@ INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
 ('RoseCatherineSpyBuildings', 'BUILDING_GOV_SPIES', 1),
 ('RoseWuZetianSpyBuildings',  'BUILDING_GOV_SPIES', 1);
 
--- Naval-bias leaders and England (civilization trait, so every English
--- leader): Celestial Navigation, the tech of the Harbor and the Royal Navy
--- Dockyard, always favored; AGENTS.md "Celestial Navigation for naval AIs"
-INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseNavalBiasTechs'),
-('RoseEnglandTechs');
-INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
-('RoseNavalBiasTechs', 'TRAIT_LEADER_ROSE_NAVAL_BIAS',           'Technologies'),
-('RoseEnglandTechs',   'TRAIT_CIVILIZATION_ROYAL_NAVY_DOCKYARD', 'Technologies');
-INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseNavalBiasTechs', 'TECH_CELESTIAL_NAVIGATION', 1),
-('RoseEnglandTechs',   'TECH_CELESTIAL_NAVIGATION', 1);
+-- Wilhelmina's base Celestial Navigation favor removed: her start need not
+-- be on the sea, so the tech's push comes only from the Harbor opener's tech
+-- signal, which needs sea by the capital; AGENTS.md "Celestial Navigation
+-- for naval AIs"
+DELETE FROM AiFavoredItems
+WHERE ListType = 'WilhelminaTechs' AND Item = 'TECH_CELESTIAL_NAVIGATION';
 
 -- Original Harald: the engine's native Coastal Raid tactic (no tree node can
 -- issue it); the alternate Harald lacks the ability; AGENTS.md "Original Harald raid support"

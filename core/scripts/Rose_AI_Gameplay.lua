@@ -2,7 +2,7 @@
 -- Rose AI: gameplay entry script. Registers the strategy condition callbacks,
 -- includes the modules (ImportFiles, shared through the one global RoseMod)
 -- and runs them from two hooks: PlayerTurnStarted (war and austerity latches,
--- victory pick, civic research check, policy repair, civic grant, pantheon marker, verbose
+-- victory pick, civic research check, policy repair, civic grant, pantheon and opener markers, verbose
 -- pantheon watch) and PlayerTurnStartComplete (city-state war plans, Trader rebase, nuclear strike,
 -- war director, verbose reports, naval superiority); the Trader diagnostic runs at both.
 -- RoseBridgeRelay stores the host's bridge readings, RoseVictoryRelay the
@@ -84,6 +84,7 @@ local UpdateAusterityLatch = RoseMod.UpdateAusterityLatch;
 local UpdateVictoryPick = RoseMod.UpdateVictoryPick;
 local GrantCivicOrRepairPolicies = RoseMod.GrantCivicOrRepairPolicies;
 local UpdatePantheonMarker = RoseMod.UpdatePantheonMarker;
+local UpdateOpenerMarkers = RoseMod.UpdateOpenerMarkers;
 local RunTraderDiagnostic = RoseMod.RunTraderDiagnostic;
 local UpdateTraderRebase = RoseMod.UpdateTraderRebase;
 local TryNuclearStrike = RoseMod.TryNuclearStrike;
@@ -97,13 +98,14 @@ local UpdateNavalFollowUp = RoseMod.UpdateNavalSuperiorityFollowUp;
 
 -- Update latches and the victory pick (after the War Advantage latch it
 -- reads), then grant at most one ready civic or repair dead policy cards, then
--- place or remove the pantheon marker.
+-- place or remove the pantheon and opener markers.
 function OnPlayerTurnStarted(iPlayerID)
 	Guard("War strategy latch update", UpdateWarStrategyLatches, iPlayerID);
 	Guard("Austerity latch update", UpdateAusterityLatch, iPlayerID);
 	Guard("Victory pick", UpdateVictoryPick, iPlayerID);
 	Guard("Civic grant or policy repair", GrantCivicOrRepairPolicies, iPlayerID);
 	Guard("Pantheon marker", UpdatePantheonMarker, iPlayerID);
+	Guard("Opener markers", UpdateOpenerMarkers, iPlayerID);
 	RunTraderDiagnostic(iPlayerID, "PlayerTurnStarted");
 	if ROSE_VERBOSE_LOGS then
 		Guard("Pantheon watch", UpdatePantheonWatch, iPlayerID);

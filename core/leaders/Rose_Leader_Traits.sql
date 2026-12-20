@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rose AI: leader trait membership, the three Rose traits, Gandhi's agenda rows.
+-- Rose AI: leader trait membership, the four Rose traits, Gandhi's agenda rows.
 -- The lists attached to these traits are in Rose_Leader_Lists.sql.
 -- AGENTS.md "## Current Features", "### leaders/ (Rose_Leader_Traits.sql, Rose_Leader_Lists.sql)".
 -- ============================================================================
@@ -156,6 +156,32 @@ INSERT OR IGNORE INTO LeaderTraits (LeaderType, TraitType) VALUES
 ('LEADER_HARALD_ALT', 'TRAIT_LEADER_ROSE_NAVAL_BIAS'),
 ('LEADER_JOAO_III',   'TRAIT_LEADER_ROSE_NAVAL_BIAS'),
 ('LEADER_PHILIP_II',  'TRAIT_LEADER_ROSE_NAVAL_BIAS');
+
+-- New trait: every major leader who is not naval, for the Currency favor. Naval
+-- are the naval-bias leaders and every leader of a civilization whose unique
+-- district replaces the Harbor (England, Phoenicia); they favor Celestial
+-- Navigation instead. Given leader by leader, since the major-civ trait comes
+-- from LEADER_DEFAULT; AGENTS.md "Currency favored"
+INSERT OR IGNORE INTO Types (Type, Kind) VALUES
+('TRAIT_LEADER_ROSE_NOT_NAVAL', 'KIND_TRAIT');
+
+INSERT OR IGNORE INTO Traits (TraitType, InternalOnly) VALUES
+('TRAIT_LEADER_ROSE_NOT_NAVAL', 1);
+
+INSERT OR IGNORE INTO LeaderTraits (LeaderType, TraitType)
+SELECT DISTINCT cl.LeaderType, 'TRAIT_LEADER_ROSE_NOT_NAVAL'
+FROM CivilizationLeaders cl
+JOIN Civilizations c ON c.CivilizationType = cl.CivilizationType
+WHERE c.StartingCivilizationLevelType = 'CIVILIZATION_LEVEL_FULL_CIV'
+  AND cl.LeaderType <> 'LEADER_SPECTATOR'
+  AND cl.LeaderType NOT IN (
+      SELECT LeaderType FROM LeaderTraits WHERE TraitType = 'TRAIT_LEADER_ROSE_NAVAL_BIAS')
+  AND cl.CivilizationType NOT IN (
+      SELECT ct.CivilizationType
+      FROM CivilizationTraits ct
+      JOIN Districts d ON d.TraitType = ct.TraitType
+      JOIN DistrictReplaces r ON r.CivUniqueDistrictType = d.DistrictType
+      WHERE r.ReplacesDistrictType = 'DISTRICT_HARBOR');
 
 -- Gandhi (the only TRAIT_LEADER_SATYAGRAHA leader): Nuke Happy's two opinion
 -- modifiers on his trait, and Nuke Happy out of his hidden-agenda pool so it

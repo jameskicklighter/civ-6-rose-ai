@@ -5,16 +5,19 @@
 -- AGENTS.md "## Current Features", "### economy/Rose_Techs_Civics.sql".
 -- ============================================================================
 
--- All majors, all eras: Engineering (the first trainable wall-breaker for
--- walled assaults); a tech favor is not cleared when a strategy ends but is on
--- reload, so it stays off a strategy that can end before the tech is owned;
--- AGENTS.md "Engineering prioritized"
+-- Majors who are not naval, all eras: Currency (the Commercial Hub); naval
+-- leaders favor Celestial Navigation instead (Rose or base leader lists),
+-- and Engineering is left to the engine's own score. Its own trait, not a
+-- naval cancel row: a tech disfavor overwrites the flag in an unknown list
+-- order. A tech favor is not cleared when a strategy ends but is on reload, so
+-- it stays off a strategy that can end before the tech is owned;
+-- AGENTS.md "Currency favored", "Engineering favor removed"
 INSERT OR IGNORE INTO AiListTypes (ListType) VALUES
-('RoseMajorCivTechs');
+('RoseNotNavalTechs');
 INSERT OR IGNORE INTO AiLists (ListType, LeaderType, System) VALUES
-('RoseMajorCivTechs', 'TRAIT_LEADER_MAJOR_CIV', 'Technologies');
+('RoseNotNavalTechs', 'TRAIT_LEADER_ROSE_NOT_NAVAL', 'Technologies');
 INSERT OR IGNORE INTO AiFavoredItems (ListType, Item, Favored) VALUES
-('RoseMajorCivTechs', 'TECH_ENGINEERING', 1);
+('RoseNotNavalTechs', 'TECH_CURRENCY', 1);
 
 -- All majors, all eras: Political Philosophy (tier 1 governments) and Feudalism
 -- (Serfdom, +2 Builder charges); the Lua grant gives the later government civics;
